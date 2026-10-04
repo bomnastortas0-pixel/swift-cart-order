@@ -87,7 +87,7 @@ function Index() {
             >
               <p className="font-display text-lg font-bold">{p.name}</p>
               <p className="line-clamp-2 text-xs text-muted-foreground">{p.items?.join(" • ") ?? p.desc}</p>
-              <p className="mt-2 font-bold text-primary">{brl(p.variants[0].cash)}</p>
+              <p className="mt-2 font-bold text-primary">{brl(p.variants[0]!.cash)}</p>
             </Link>
           ))}
         </div>

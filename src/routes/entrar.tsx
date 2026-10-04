@@ -39,7 +39,7 @@ function Entrar() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const em = emailSchema.safeParse(email);
-    if (!em.success) return toast.error(em.error.issues[0].message);
+    if (!em.success) { toast.error(em.error.issues[0]!.message); return; }
     setBusy(true);
     try {
       if (mode === "forgot") {

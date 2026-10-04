@@ -22,7 +22,7 @@ export function ProductSheet({ product, onClose }: { product: Product | null; on
   }, [product?.id]);
 
   if (!product) return <Sheet open={false} />;
-  const v = product.variants[variant];
+  const v = product.variants[variant]!;
   const toggleFlavor = (f: string) =>
     setFlavors((prev) =>
       prev.includes(f) ? prev.filter((x) => x !== f) : prev.length < (product.flavors?.max ?? 0) ? [...prev, f] : prev,

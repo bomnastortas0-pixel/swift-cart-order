@@ -20,9 +20,9 @@ export const Route = createFileRoute("/cardapio")({
 
 function Cardapio() {
   const { cat } = Route.useSearch();
-  const [active, setActive] = useState(cat ?? CATEGORIES[0].id);
+  const [active, setActive] = useState(cat ?? CATEGORIES[0]!.id);
   const [open, setOpen] = useState<Product | null>(null);
-  const category = CATEGORIES.find((c) => c.id === active) ?? CATEGORIES[0];
+  const category = CATEGORIES.find((c) => c.id === active) ?? CATEGORIES[0]!;
 
   return (
     <div className="pb-6">

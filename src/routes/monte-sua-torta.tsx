@@ -49,7 +49,7 @@ function Builder() {
   const [frase, setFrase] = useState("");
   const [obs, setObs] = useState("");
 
-  const s = TORTA_SIZES[size];
+  const s = TORTA_SIZES[size]!;
   const extra = modelo === "color" && cores.length >= 3 ? 5 * (cores.length - 2) : 0;
   const price = (modelo === "simples" ? s.simples : s.color) + extra;
 
@@ -57,8 +57,8 @@ function Builder() {
     set(list.includes(v) ? list.filter((x) => x !== v) : list.length < max ? [...list, v] : list);
 
   const submit = () => {
-    if (recheios.length === 0) return toast.error("Escolha pelo menos 1 recheio");
-    if (modelo === "color" && cores.length === 0) return toast.error("Escolha pelo menos 1 cor");
+    if (recheios.length === 0) { toast.error("Escolha pelo menos 1 recheio"); return; }
+    if (modelo === "color" && cores.length === 0) { toast.error("Escolha pelo menos 1 cor"); return; }
     const details = [
       `Tamanho ${s.label} (${s.desc})`,
       `Massa ${massa}`,

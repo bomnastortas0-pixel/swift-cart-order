@@ -82,9 +82,9 @@ function Carrinho() {
 
   const send = async () => {
     const parsed = schema.safeParse({ name, phone, address });
-    if (!parsed.success) return toast.error(parsed.error.issues[0].message);
-    if (delivery === "Entrega" && !address.trim()) return toast.error("Informe o endereço de entrega");
-    if (date < minDate) return toast.error("Escolha uma data com a antecedência necessária");
+    if (!parsed.success) { toast.error(parsed.error.issues[0]!.message); return; }
+    if (delivery === "Entrega" && !address.trim()) { toast.error("Informe o endereço de entrega"); return; }
+    if (date < minDate) { toast.error("Escolha uma data com a antecedência necessária"); return; }
     const text = buildMessage({ items, payment, name, phone, address, delivery, date, total, notes: notes.trim() });
     const win = window.open(whatsappUrl(text), "_blank");
     if (!win) window.location.href = whatsappUrl(text);

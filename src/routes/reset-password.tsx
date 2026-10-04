@@ -21,9 +21,9 @@ function Reset() {
   const [pw, setPw] = useState("");
   const navigate = useNavigate();
   const save = async () => {
-    if (pw.length < 6) return toast.error("A senha precisa ter 6+ caracteres");
+    if (pw.length < 6) { toast.error("A senha precisa ter 6+ caracteres"); return; }
     const { error } = await supabase.auth.updateUser({ password: pw });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Senha atualizada!");
     navigate({ to: "/conta" });
   };

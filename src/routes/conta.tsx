@@ -65,7 +65,7 @@ function Conta() {
         address: form.address.trim().slice(0, 300),
         updated_at: new Date().toISOString(),
       });
-    if (error) return toast.error("Não foi possível salvar");
+    if (error) { toast.error("Não foi possível salvar"); return; }
     await refreshProfile();
     toast.success("Dados salvos!");
   };
