@@ -6,9 +6,9 @@ export function buildMessage(opts: {
   payment: "cash" | "card";
   name: string;
   phone: string;
-  address?: string;
-  delivery: string;
+  location: string;
   date: string;
+  time: string;
   total: number;
   notes?: string;
 }) {
@@ -25,9 +25,8 @@ export function buildMessage(opts: {
   lines.push(`🤝 *Sinal (50%):* ${brl(opts.total / 2)}`);
   lines.push(`💳 *Pagamento:* ${opts.payment === "cash" ? "Pix / Dinheiro" : "Cartão (crédito ou débito)"}`);
   const [y, m, d] = opts.date.split("-");
-  lines.push(`📅 *Data desejada:* ${d}/${m}/${y}`);
-  lines.push(`🚚 *${opts.delivery}*`);
-  if (opts.address && opts.delivery !== "Retirada na loja") lines.push(`📍 ${opts.address}`);
+  lines.push(`📅 *Retirada:* ${d}/${m}/${y} às ${opts.time}`);
+  lines.push(`📍 *Local:* ${opts.location}`);
   lines.push("");
   lines.push(`👤 ${opts.name}`);
   lines.push(`📱 ${opts.phone}`);

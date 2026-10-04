@@ -11,6 +11,8 @@ import { useAuth } from "@/lib/auth";
 import { brl } from "@/lib/menu";
 import { buildMessage, whatsappUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
+import { LOCATIONS, TIMES } from "@/lib/locations";
+import { MapPin } from "lucide-react";
 
 export const Route = createFileRoute("/carrinho")({
   head: () => ({
@@ -38,10 +40,10 @@ function Carrinho() {
   const { items, setQty, remove, clear } = useCart();
   const { user, profile } = useAuth();
   const [payment, setPayment] = useState<"cash" | "card">("cash");
-  const [delivery, setDelivery] = useState("Retirada na loja");
+  const [loc, setLoc] = useState(LOCATIONS[0]!.id);
+  const [time, setTime] = useState("10:00");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState("");
 
@@ -49,7 +51,6 @@ function Carrinho() {
     if (profile) {
       setName((v) => v || profile.full_name || "");
       setPhone((v) => v || profile.phone || "");
-      setAddress((v) => v || profile.address || "");
     }
   }, [profile]);
 
@@ -81,11 +82,11 @@ function Carrinho() {
   }
 
   const send = async () => {
-    const parsed = schema.safeParse({ name, phone, address });
+    const parsed = schema.safeParse({ name, phone });
     if (!parsed.success) { toast.error(parsed.error.issues[0]!.message); return; }
-    if (delivery === "Entrega" && !address.trim()) { toast.error("Informe o endereço de entrega"); return; }
     if (date < minDate) { toast.error("Escolha uma data com a antecedência necessária"); return; }
-    const text = buildMessage({ items, payment, name, phone, address, delivery, date, total, notes: notes.trim() });
+    const location = LOCATIONS.find((l) => l.id === loc)!;
+    const text = buildMessage({ items, payment, name, phone, location: `${location.name} – ${location.address}`, date, time, total, notes: notes.trim() });
     const win = window.open(whatsappUrl(text), "_blank");
     if (!win) window.location.href = whatsappUrl(text);
     if (user) {
@@ -96,6 +97,10 @@ function Carrinho() {
         payment: payment === "cash" ? "Pix / Dinheiro" : "Cartão",
         desired_date: date,
         notes: notes.trim() || null,
+        pickup_location: location.name,
+        desired_time: time,
+        customer_name: name.trim(),
+        customer_phone: phone.trim(),
       });
     }
     clear();
@@ -159,19 +164,21 @@ function Carrinho() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-bold">Retirada ou entrega</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {["Retirada na loja", "Entrega"].map((d) => (
-            <button
-              key={d}
-              onClick={() => setDelivery(d)}
-              className={`rounded-2xl border-2 p-3 font-semibold ${delivery === d ? "border-honey bg-honey-soft" : "border-border bg-card"}`}
-            >
-              {d}
-            </button>
-          ))}
-        </div>
-        {delivery === "Entrega" && <p className="text-xs text-muted-foreground">Taxa e disponibilidade de entrega são confirmadas pela loja.</p>}
+        <h2 className="font-bold">Onde você vai retirar?</h2>
+        {LOCATIONS.map((l) => (
+          <button
+            key={l.id}
+            onClick={() => setLoc(l.id)}
+            className={`flex w-full gap-3 rounded-2xl border-2 p-4 text-left ${loc === l.id ? "border-honey bg-honey-soft" : "border-border bg-card"}`}
+          >
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <span>
+              <span className="block font-semibold">{l.name}</span>
+              <span className="block text-sm">{l.address}</span>
+              {loc === l.id && <span className="mt-1 block text-xs text-muted-foreground">{l.ref}</span>}
+            </span>
+          </button>
+        ))}
       </section>
 
       <section className="space-y-3">
@@ -183,12 +190,14 @@ function Carrinho() {
         )}
         <Input placeholder="Seu nome" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         <Input placeholder="Telefone / WhatsApp" type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
-        {delivery === "Entrega" && (
-          <Input placeholder="Endereço completo" value={address} maxLength={300} onChange={(e) => setAddress(e.target.value)} />
-        )}
         <div>
-          <label className="mb-1 block text-sm font-medium">Data desejada</label>
-          <Input type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} />
+          <label className="mb-1 block text-sm font-medium">Data e horário de retirada</label>
+          <div className="grid grid-cols-2 gap-2">
+            <Input type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} />
+            <select value={time} onChange={(e) => setTime(e.target.value)} className="h-9 rounded-md border border-input bg-transparent px-3 text-sm">
+              {TIMES.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
           <p className="mt-1 text-xs text-muted-foreground">Seu pedido precisa de pelo menos {lead} {lead === 1 ? "dia" : "dias"} de antecedência.</p>
         </div>
         <Textarea placeholder="Observações gerais (opcional)" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
