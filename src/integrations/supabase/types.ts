@@ -14,7 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      orders: {
+        Row: {
+          created_at: string
+          desired_date: string | null
+          id: string
+          items: Json
+          notes: string | null
+          payment: string
+          total: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          desired_date?: string | null
+          id?: string
+          items: Json
+          notes?: string | null
+          payment: string
+          total: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          desired_date?: string | null
+          id?: string
+          items?: Json
+          notes?: string | null
+          payment?: string
+          total?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          address: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
