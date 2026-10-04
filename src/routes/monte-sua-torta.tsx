@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TORTA_SIZES, RECHEIOS, COBERTURAS_SIMPLES, CORES, brl } from "@/lib/menu";
 import { useCart } from "@/lib/cart";
+import { useProducts } from "@/lib/products";
 
 export const Route = createFileRoute("/monte-sua-torta")({
   validateSearch: z.object({ modelo: z.enum(["simples", "color"]).optional() }),
@@ -49,9 +50,16 @@ function Builder() {
   const [frase, setFrase] = useState("");
   const [obs, setObs] = useState("");
 
+  const { data } = useProducts();
+  const priceOf = (m: "simples" | "color", i: number) => {
+    const t = TORTA_SIZES[i]!;
+    const p = data?.find((x) => x.builder === m);
+    const v = p?.variants.find((x) => x.id === t.id) ?? p?.variants[i];
+    return v ? v.cash : t[m];
+  };
   const s = TORTA_SIZES[size]!;
   const extra = modelo === "color" && cores.length >= 3 ? 5 * (cores.length - 2) : 0;
-  const price = (modelo === "simples" ? s.simples : s.color) + extra;
+  const price = priceOf(modelo, size) + extra;
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string, max: number) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : list.length < max ? [...list, v] : list);
@@ -113,7 +121,7 @@ function Builder() {
             >
               <p className="font-semibold">{t.label}</p>
               <p className="text-[11px] text-muted-foreground">{t.desc}</p>
-              <p className="mt-1 font-bold text-primary">{brl(modelo === "simples" ? t.simples : t.color)}</p>
+              <p className="mt-1 font-bold text-primary">{brl(priceOf(modelo, i))}</p>
             </button>
           ))}
         </div>

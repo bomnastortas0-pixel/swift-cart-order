@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarClock, HandCoins, Sparkles } from "lucide-react";
 import tortaImg from "@/assets/torta.jpg";
 import { CATEGORIES, brl } from "@/lib/menu";
+import { useProducts, toProduct } from "@/lib/products";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { data } = useProducts();
+  const kits = (data ?? []).filter((p) => p.active && p.category === "kits").map(toProduct);
   return (
     <div className="space-y-8 pb-6">
       <section className="relative mx-4 mt-4 overflow-hidden rounded-[2rem] bg-hero text-primary-foreground shadow-soft">
@@ -78,7 +81,7 @@ function Index() {
           <Link to="/cardapio" search={{ cat: "kits" }} className="text-sm font-semibold text-primary">Ver todos</Link>
         </div>
         <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
-          {CATEGORIES.find((c) => c.id === "kits")!.products.map((p) => (
+          {kits.map((p) => (
             <Link
               key={p.id}
               to="/cardapio"
@@ -87,7 +90,7 @@ function Index() {
             >
               <p className="font-display text-lg font-bold">{p.name}</p>
               <p className="line-clamp-2 text-xs text-muted-foreground">{p.items?.join(" • ") ?? p.desc}</p>
-              <p className="mt-2 font-bold text-primary">{brl(p.variants[0]!.cash)}</p>
+              <p className="mt-2 font-bold text-primary">{brl(p.variants[0]?.cash ?? 0)}</p>
             </Link>
           ))}
         </div>

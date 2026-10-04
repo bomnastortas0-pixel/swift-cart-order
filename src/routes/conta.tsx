@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useCart, type CartItem } from "@/lib/cart";
 import { brl } from "@/lib/menu";
+import { useIsAdmin } from "@/lib/useIsAdmin";
 
 export const Route = createFileRoute("/conta")({
   head: () => ({
@@ -26,6 +27,7 @@ type Order = { id: string; items: CartItem[]; total: number; payment: string; de
 function Conta() {
   const { user, profile, loading, refreshProfile } = useAuth();
   const { add } = useCart();
+  const { isAdmin } = useIsAdmin();
   const [form, setForm] = useState({ full_name: "", phone: "", address: "" });
   const [orders, setOrders] = useState<Order[]>([]);
 
@@ -88,11 +90,17 @@ function Conta() {
         </Button>
       </div>
 
+      {isAdmin && (
+        <Link to="/admin" className="block rounded-3xl bg-hero p-5 font-semibold text-primary-foreground shadow-soft">
+          Painel do administrador →
+          <span className="block text-xs font-normal opacity-80">Editar produtos, fotos, preços e pedidos</span>
+        </Link>
+      )}
+
       <section className="space-y-3 rounded-3xl border border-border bg-card p-5 shadow-soft">
         <h2 className="font-bold">Meus dados</h2>
         <Input placeholder="Nome" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
         <Input placeholder="Telefone / WhatsApp" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-        <Input placeholder="Endereço para entrega" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
         <Button onClick={save} className="w-full rounded-2xl">Salvar</Button>
       </section>
 

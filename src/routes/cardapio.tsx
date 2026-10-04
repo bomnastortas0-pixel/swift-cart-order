@@ -4,6 +4,7 @@ import { Plus, Wand2 } from "lucide-react";
 import { z } from "zod";
 import { CATEGORIES, brl, type Product } from "@/lib/menu";
 import { ProductSheet } from "@/components/ProductSheet";
+import { useProducts, toProduct } from "@/lib/products";
 
 export const Route = createFileRoute("/cardapio")({
   validateSearch: z.object({ cat: z.string().optional() }),
@@ -23,6 +24,8 @@ function Cardapio() {
   const [active, setActive] = useState(cat ?? CATEGORIES[0]!.id);
   const [open, setOpen] = useState<Product | null>(null);
   const category = CATEGORIES.find((c) => c.id === active) ?? CATEGORIES[0]!;
+  const { data, isLoading } = useProducts();
+  const list = (data ?? []).filter((p) => p.active && p.category === category.id).map(toProduct);
 
   return (
     <div className="pb-6">
@@ -46,8 +49,10 @@ function Cardapio() {
       </div>
 
       <div className="space-y-4 px-4">
-        {category.products.map((p) => {
-          const min = Math.min(...p.variants.map((v) => v.cash));
+        {isLoading && <p className="py-10 text-center text-muted-foreground">Carregando…</p>}
+        {!isLoading && list.length === 0 && <p className="py-10 text-center text-muted-foreground">Nenhum produto nesta categoria.</p>}
+        {list.map((p) => {
+          const min = p.variants.length ? Math.min(...p.variants.map((v) => v.cash)) : 0;
           const inner = (
             <>
               <img src={p.image} alt={p.name} loading="lazy" className="h-28 w-28 shrink-0 rounded-2xl object-cover" />

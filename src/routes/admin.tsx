@@ -1,0 +1,292 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Plus, Trash2, ImagePlus, Pencil, Eye, EyeOff } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { useIsAdmin } from "@/lib/useIsAdmin";
+import { useProducts, productsKey, categoryImage, CATEGORY_META, type DbProduct } from "@/lib/products";
+import { LOCATIONS, TIMES } from "@/lib/locations";
+import { brl, type Variant } from "@/lib/menu";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+
+export const Route = createFileRoute("/admin")({
+  head: () => ({
+    meta: [
+      { title: "Administração — Bom nas Tortas" },
+      { name: "description", content: "Painel do administrador." },
+      { name: "robots", content: "noindex" },
+      { property: "og:title", content: "Administração — Bom nas Tortas" },
+      { property: "og:description", content: "Painel do administrador." },
+    ],
+  }),
+  component: Admin,
+});
+
+function Admin() {
+  const { user, loading } = useAuth();
+  const { isAdmin, loading: l2 } = useIsAdmin();
+  const [tab, setTab] = useState<"pedidos" | "produtos">("pedidos");
+
+  if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
+  if (!user || !isAdmin)
+    return (
+      <div className="px-6 pt-16 text-center">
+        <h1 className="text-2xl font-bold">Área do administrador</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Entre com a conta de administrador para continuar.</p>
+        <Link to="/entrar" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground">Entrar</Link>
+      </div>
+    );
+
+  return (
+    <div className="space-y-5 px-4 pb-10 pt-5">
+      <h1 className="text-3xl font-extrabold">Administração</h1>
+      <div className="grid grid-cols-2 gap-2 rounded-full bg-secondary p-1">
+        {(["pedidos", "produtos"] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2.5 text-sm font-semibold capitalize ${tab === t ? "bg-primary text-primary-foreground" : ""}`}>
+            {t}
+          </button>
+        ))}
+      </div>
+      {tab === "pedidos" ? <Orders /> : <Products />}
+    </div>
+  );
+}
+
+/* ---------------- Pedidos ---------------- */
+type Order = {
+  id: string; items: { name: string; qty: number; details: string[] }[]; total: number; payment: string;
+  desired_date: string | null; desired_time: string | null; pickup_location: string | null;
+  customer_name: string | null; customer_phone: string | null; status: string; notes: string | null; created_at: string;
+};
+const STATUS = ["novo", "confirmado", "pronto", "entregue", "cancelado"];
+
+function Orders() {
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-orders"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("orders").select("*").order("desired_date", { ascending: true }).limit(200);
+      if (error) throw error;
+      return data as unknown as Order[];
+    },
+  });
+  const update = async (id: string, patch: Partial<Order>) => {
+    const { error } = await supabase.from("orders").update(patch as never).eq("id", id);
+    if (error) { toast.error("Não foi possível salvar"); return; }
+    toast.success("Pedido atualizado");
+    qc.invalidateQueries({ queryKey: ["admin-orders"] });
+  };
+
+  if (isLoading) return <p className="text-center text-muted-foreground">Carregando…</p>;
+  if (!data?.length) return <p className="text-center text-sm text-muted-foreground">Nenhum pedido feito pelo app ainda (só aparecem pedidos de clientes logados).</p>;
+
+  return (
+    <div className="space-y-3">
+      {data.map((o) => (
+        <div key={o.id} className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="font-bold">{o.customer_name || "Cliente"}</p>
+              {o.customer_phone && (
+                <a className="text-sm text-primary underline" href={`https://wa.me/55${o.customer_phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">{o.customer_phone}</a>
+              )}
+            </div>
+            <select value={o.status} onChange={(e) => update(o.id, { status: e.target.value })} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-semibold capitalize">
+              {STATUS.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </div>
+          <ul className="text-sm">
+            {o.items.map((i, idx) => <li key={idx}>{i.qty}x {i.name} <span className="text-xs text-muted-foreground">— {i.details.join(" · ")}</span></li>)}
+          </ul>
+          {o.notes && <p className="text-xs text-muted-foreground">Obs: {o.notes}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <Input type="date" defaultValue={o.desired_date ?? ""} onBlur={(e) => e.target.value !== o.desired_date && update(o.id, { desired_date: e.target.value })} />
+            <select defaultValue={o.desired_time ?? ""} onChange={(e) => update(o.id, { desired_time: e.target.value })} className="h-9 rounded-md border border-input bg-transparent px-3 text-sm">
+              <option value="">Horário</option>
+              {TIMES.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+          <select defaultValue={o.pickup_location ?? ""} onChange={(e) => update(o.id, { pickup_location: e.target.value })} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+            {LOCATIONS.map((l) => <option key={l.id}>{l.name}</option>)}
+          </select>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">{o.payment}</span>
+            <b className="text-primary">{brl(Number(o.total))}</b>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------- Produtos ---------------- */
+function Products() {
+  const { data } = useProducts();
+  const [editing, setEditing] = useState<Partial<DbProduct> | null>(null);
+  return (
+    <div className="space-y-4">
+      <Button onClick={() => setEditing({ category: "tortas", name: "", description: "", lead_days: 2, variants: [{ id: "1", label: "", cash: 0, card: 0 }], active: true, sort: (data?.length ?? 0) })} className="w-full rounded-2xl">
+        <Plus className="h-4 w-4" /> Novo produto
+      </Button>
+      {CATEGORY_META.map((c) => {
+        const list = (data ?? []).filter((p) => p.category === c.id);
+        if (!list.length) return null;
+        return (
+          <div key={c.id} className="space-y-2">
+            <h2 className="font-bold">{c.name}</h2>
+            {list.map((p) => (
+              <button key={p.id} onClick={() => setEditing(p)} className={`flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-2 text-left ${p.active ? "" : "opacity-50"}`}>
+                <img src={p.image_url || categoryImage(p.category)} alt="" className="h-14 w-14 rounded-xl object-cover" />
+                <span className="flex-1">
+                  <span className="block font-semibold">{p.name}</span>
+                  <span className="text-xs text-muted-foreground">{p.variants.length} opções {p.active ? "" : "· oculto"}</span>
+                </span>
+                <Pencil className="mr-2 h-4 w-4 text-muted-foreground" />
+              </button>
+            ))}
+          </div>
+        );
+      })}
+      {editing && <Editor initial={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+function resizeImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 800;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [p, setP] = useState<Partial<DbProduct>>(initial);
+  const [flavorsText, setFlavorsText] = useState(initial.flavors?.options.join(", ") ?? "");
+  const [flavorMax, setFlavorMax] = useState(initial.flavors?.max ?? 4);
+  const [itemsText, setItemsText] = useState((initial.items ?? []).join("\n"));
+  const [busy, setBusy] = useState(false);
+  const variants = (p.variants ?? []) as Variant[];
+  const setVariant = (i: number, patch: Partial<Variant>) => setP({ ...p, variants: variants.map((v, k) => (k === i ? { ...v, ...patch } : v)) });
+
+  const save = async () => {
+    if (!p.name?.trim()) { toast.error("Informe o nome"); return; }
+    if (!variants.length || variants.some((v) => !v.label.trim())) { toast.error("Preencha todas as opções"); return; }
+    setBusy(true);
+    const opts = flavorsText.split(",").map((s) => s.trim()).filter(Boolean);
+    const items = itemsText.split("\n").map((s) => s.trim()).filter(Boolean);
+    const row = {
+      category: p.category!, name: p.name.trim(), description: p.description ?? "", image_url: p.image_url ?? null,
+      lead_days: Number(p.lead_days) || 1, variants: variants.map((v) => ({ ...v, cash: Number(v.cash), card: Number(v.card) })),
+      flavors: opts.length ? { options: opts, max: flavorMax, label: `Escolha até ${flavorMax} sabores` } : null,
+      items: items.length ? items : null, active: p.active ?? true, sort: p.sort ?? 0, updated_at: new Date().toISOString(),
+    };
+    const { error } = p.id
+      ? await supabase.from("products").update(row as never).eq("id", p.id)
+      : await supabase.from("products").insert(row as never);
+    setBusy(false);
+    if (error) { toast.error("Erro ao salvar: " + error.message); return; }
+    toast.success("Produto salvo!");
+    qc.invalidateQueries({ queryKey: productsKey });
+    onClose();
+  };
+
+  const remove = async () => {
+    if (!p.id || !confirm("Excluir este produto?")) return;
+    const { error } = await supabase.from("products").delete().eq("id", p.id);
+    if (error) { toast.error("Erro ao excluir"); return; }
+    toast.success("Produto excluído");
+    qc.invalidateQueries({ queryKey: productsKey });
+    onClose();
+  };
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side="bottom" className="max-h-[94vh] overflow-y-auto rounded-t-3xl">
+        <SheetHeader className="p-0 text-left"><SheetTitle>{p.id ? "Editar produto" : "Novo produto"}</SheetTitle></SheetHeader>
+        <div className="space-y-4 pb-6 pt-4">
+          <label className="relative block cursor-pointer overflow-hidden rounded-2xl">
+            <img src={p.image_url || categoryImage(p.category ?? "tortas")} alt="" className="h-44 w-full object-cover" />
+            <span className="absolute inset-0 grid place-items-center bg-primary/40 font-semibold text-primary-foreground">
+              <span className="flex items-center gap-2"><ImagePlus className="h-5 w-5" /> Trocar foto</span>
+            </span>
+            <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+              const f = e.target.files?.[0]; if (!f) return;
+              try { setP({ ...p, image_url: await resizeImage(f) }); } catch { toast.error("Imagem inválida"); }
+            }} />
+          </label>
+
+          <Field label="Nome"><Input value={p.name ?? ""} maxLength={100} onChange={(e) => setP({ ...p, name: e.target.value })} /></Field>
+          <Field label="Descrição"><Textarea value={p.description ?? ""} maxLength={300} onChange={(e) => setP({ ...p, description: e.target.value })} /></Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Categoria">
+              <select value={p.category} onChange={(e) => setP({ ...p, category: e.target.value })} className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm">
+                {CATEGORY_META.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Dias de antecedência"><Input type="number" min={0} value={p.lead_days ?? 1} onChange={(e) => setP({ ...p, lead_days: Number(e.target.value) })} /></Field>
+          </div>
+
+          <Field label={p.builder ? "Tamanhos e preços (monte sua torta)" : "Opções e preços"}>
+            <div className="space-y-2">
+              {variants.map((v, i) => (
+                <div key={i} className="space-y-2 rounded-2xl bg-secondary p-3">
+                  <div className="flex gap-2">
+                    <Input placeholder="Nome da opção" value={v.label} onChange={(e) => setVariant(i, { label: e.target.value })} />
+                    <button onClick={() => setP({ ...p, variants: variants.filter((_, k) => k !== i) })} aria-label="Remover opção" className="px-2 text-muted-foreground"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                  <Input placeholder="Detalhe (opcional, ex: 10 a 20 fatias)" value={v.desc ?? ""} onChange={(e) => setVariant(i, { desc: e.target.value })} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-xs">Pix/Dinheiro R$<Input type="number" step="0.01" value={v.cash} onChange={(e) => setVariant(i, { cash: Number(e.target.value) })} /></label>
+                    <label className="text-xs">Cartão R$<Input type="number" step="0.01" value={v.card} onChange={(e) => setVariant(i, { card: Number(e.target.value) })} /></label>
+                  </div>
+                </div>
+              ))}
+              {!p.builder && (
+                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setP({ ...p, variants: [...variants, { id: String(Date.now()), label: "", cash: 0, card: 0 }] })}>
+                  <Plus className="h-4 w-4" /> Adicionar opção
+                </Button>
+              )}
+            </div>
+          </Field>
+
+          <Field label="Sabores para escolher (separados por vírgula, opcional)">
+            <Textarea value={flavorsText} onChange={(e) => setFlavorsText(e.target.value)} placeholder="Brigadeiro, Beijinho, ..." />
+            {flavorsText.trim() && (
+              <label className="mt-2 flex items-center gap-2 text-sm">Máximo por pedido <Input type="number" min={1} className="w-20" value={flavorMax} onChange={(e) => setFlavorMax(Number(e.target.value) || 1)} /></label>
+            )}
+          </Field>
+          <Field label="O que vem incluso (um por linha, opcional)">
+            <Textarea value={itemsText} onChange={(e) => setItemsText(e.target.value)} placeholder={"1 torta média\n120 salgados"} />
+          </Field>
+
+          <button onClick={() => setP({ ...p, active: !(p.active ?? true) })} className="flex items-center gap-2 text-sm font-semibold">
+            {p.active ?? true ? <><Eye className="h-4 w-4" /> Visível no cardápio</> : <><EyeOff className="h-4 w-4" /> Oculto do cardápio</>}
+          </button>
+
+          <Button disabled={busy} onClick={save} className="h-12 w-full rounded-2xl">Salvar</Button>
+          {p.id && !p.builder && <Button variant="outline" onClick={remove} className="w-full rounded-2xl text-destructive">Excluir produto</Button>}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="space-y-1"><p className="text-sm font-semibold">{label}</p>{children}</div>;
+}
