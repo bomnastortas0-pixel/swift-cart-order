@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      location_hours: {
+        Row: {
+          close_time: string
+          id: string
+          note: string
+          open_time: string
+          updated_at: string
+        }
+        Insert: {
+          close_time?: string
+          id: string
+          note?: string
+          open_time?: string
+          updated_at?: string
+        }
+        Update: {
+          close_time?: string
+          id?: string
+          note?: string
+          open_time?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           created_at: string
