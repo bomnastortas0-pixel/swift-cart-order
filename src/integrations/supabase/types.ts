@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      customers: {
+        Row: {
+          blocked: boolean
+          last_order_at: string | null
+          name: string
+          no_show: boolean
+          note: string
+          orders_count: number
+          phone: string
+        }
+        Insert: {
+          blocked?: boolean
+          last_order_at?: string | null
+          name?: string
+          no_show?: boolean
+          note?: string
+          orders_count?: number
+          phone: string
+        }
+        Update: {
+          blocked?: boolean
+          last_order_at?: string | null
+          name?: string
+          no_show?: boolean
+          note?: string
+          orders_count?: number
+          phone?: string
+        }
+        Relationships: []
+      }
+      home_items: {
+        Row: {
+          active: boolean
+          body: string
+          created_at: string
+          id: string
+          image_url: string | null
+          kind: string
+          sort: number
+          title: string
+        }
+        Insert: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          kind?: string
+          sort?: number
+          title?: string
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          kind?: string
+          sort?: number
+          title?: string
+        }
+        Relationships: []
+      }
       location_hours: {
         Row: {
           close_time: string
@@ -197,6 +260,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      phone_blocked: { Args: { _phone: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"
