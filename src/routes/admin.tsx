@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useIsAdmin } from "@/lib/useIsAdmin";
 import { useProducts, productsKey, categoryImage, CATEGORY_META, type DbProduct } from "@/lib/products";
-import { LOCATIONS, TIMES } from "@/lib/locations";
+import { LOCATIONS, TIMES, useLocationHours, hoursKey, type LocationHours } from "@/lib/locations";
 import { brl, type Variant } from "@/lib/menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { user, loading } = useAuth();
   const { isAdmin, loading: l2 } = useIsAdmin();
-  const [tab, setTab] = useState<"pedidos" | "produtos">("pedidos");
+  const [tab, setTab] = useState<"pedidos" | "produtos" | "horários">("pedidos");
 
   if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
   if (!user || !isAdmin)
@@ -45,14 +45,49 @@ function Admin() {
   return (
     <div className="space-y-5 px-4 pb-10 pt-5">
       <h1 className="text-3xl font-extrabold">Administração</h1>
-      <div className="grid grid-cols-2 gap-2 rounded-full bg-secondary p-1">
-        {(["pedidos", "produtos"] as const).map((t) => (
+      <div className="grid grid-cols-3 gap-1 rounded-full bg-secondary p-1">
+        {(["pedidos", "produtos", "horários"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2.5 text-sm font-semibold capitalize ${tab === t ? "bg-primary text-primary-foreground" : ""}`}>
             {t}
           </button>
         ))}
       </div>
-      {tab === "pedidos" ? <Orders /> : <Products />}
+      {tab === "pedidos" ? <Orders /> : tab === "produtos" ? <Products /> : <Hours />}
+    </div>
+  );
+}
+
+/* ---------------- Horários ---------------- */
+function Hours() {
+  const qc = useQueryClient();
+  const { data } = useLocationHours();
+  if (!data) return <p className="text-center text-muted-foreground">Carregando…</p>;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">Os clientes veem esses horários. Pedidos fora deles mostram o aviso "encomenda sujeita a aprovação".</p>
+      {LOCATIONS.map((l) => <HoursCard key={l.id} name={l.name} initial={data.find((h) => h.id === l.id) ?? { id: l.id, open_time: "08:00", close_time: "18:00", note: "" }} onSaved={() => qc.invalidateQueries({ queryKey: hoursKey })} />)}
+    </div>
+  );
+}
+
+function HoursCard({ name, initial, onSaved }: { name: string; initial: LocationHours; onSaved: () => void }) {
+  const [h, setH] = useState(initial);
+  const save = async () => {
+    if (h.open_time >= h.close_time) { toast.error("A abertura precisa ser antes do fechamento"); return; }
+    const { error } = await supabase.from("location_hours").upsert({ ...h, updated_at: new Date().toISOString() });
+    if (error) { toast.error("Erro ao salvar"); return; }
+    toast.success("Horário salvo!");
+    onSaved();
+  };
+  return (
+    <div className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft">
+      <p className="font-bold">{name}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="text-xs">Abre às<Input type="time" value={h.open_time} onChange={(e) => setH({ ...h, open_time: e.target.value })} /></label>
+        <label className="text-xs">Fecha às<Input type="time" value={h.close_time} onChange={(e) => setH({ ...h, close_time: e.target.value })} /></label>
+      </div>
+      <Input placeholder="Observação (ex: fechado aos domingos)" maxLength={120} value={h.note} onChange={(e) => setH({ ...h, note: e.target.value })} />
+      <Button onClick={save} className="w-full rounded-2xl">Salvar horário</Button>
     </div>
   );
 }
@@ -230,9 +265,12 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
               try { setP({ ...p, image_url: await resizeImage(f) }); } catch { toast.error("Imagem inválida"); }
             }} />
           </label>
+          {p.image_url && (
+            <button onClick={() => setP({ ...p, image_url: null })} className="text-xs font-semibold text-destructive underline">Remover foto (usar padrão)</button>
+          )}
 
           <Field label="Nome"><Input value={p.name ?? ""} maxLength={100} onChange={(e) => setP({ ...p, name: e.target.value })} /></Field>
-          <Field label="Descrição"><Textarea value={p.description ?? ""} maxLength={300} onChange={(e) => setP({ ...p, description: e.target.value })} /></Field>
+          <Field label="Descrição"><Textarea rows={5} value={p.description ?? ""} maxLength={3000} onChange={(e) => setP({ ...p, description: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Categoria">
               <select value={p.category} onChange={(e) => setP({ ...p, category: e.target.value })} className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm">
