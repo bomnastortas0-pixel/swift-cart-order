@@ -11,8 +11,8 @@ import { useAuth } from "@/lib/auth";
 import { brl } from "@/lib/menu";
 import { buildMessage, whatsappUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
-import { LOCATIONS, TIMES } from "@/lib/locations";
-import { MapPin } from "lucide-react";
+import { LOCATIONS, TIMES, useLocationHours, isWithinHours } from "@/lib/locations";
+import { MapPin, Clock, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/carrinho")({
   head: () => ({
@@ -46,6 +46,9 @@ function Carrinho() {
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState("");
+  const { data: hours } = useLocationHours();
+  const hoursOf = (id: string) => hours?.find((h) => h.id === id);
+  const outOfHours = !isWithinHours(time, hoursOf(loc));
 
   useEffect(() => {
     if (profile) {
@@ -86,7 +89,8 @@ function Carrinho() {
     if (!parsed.success) { toast.error(parsed.error.issues[0]!.message); return; }
     if (date < minDate) { toast.error("Escolha uma data com a antecedência necessária"); return; }
     const location = LOCATIONS.find((l) => l.id === loc)!;
-    const text = buildMessage({ items, payment, name, phone, location: `${location.name} – ${location.address}`, date, time, total, notes: notes.trim() });
+    const allNotes = [outOfHours ? "⚠️ Horário fora do funcionamento — encomenda sujeita a aprovação" : "", notes.trim()].filter(Boolean).join(" | ");
+    const text = buildMessage({ items, payment, name, phone, location: `${location.name} – ${location.address}`, date, time, total, notes: allNotes });
     const win = window.open(whatsappUrl(text), "_blank");
     if (!win) window.location.href = whatsappUrl(text);
     if (user) {
@@ -96,7 +100,7 @@ function Carrinho() {
         total,
         payment: payment === "cash" ? "Pix / Dinheiro" : "Cartão",
         desired_date: date,
-        notes: notes.trim() || null,
+        notes: allNotes || null,
         pickup_location: location.name,
         desired_time: time,
         customer_name: name.trim(),
@@ -175,6 +179,12 @@ function Carrinho() {
             <span>
               <span className="block font-semibold">{l.name}</span>
               <span className="block text-sm">{l.address}</span>
+              {hoursOf(l.id) && (
+                <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-primary">
+                  <Clock className="h-3.5 w-3.5" /> {hoursOf(l.id)!.open_time} às {hoursOf(l.id)!.close_time}
+                  {hoursOf(l.id)!.note && <span className="font-normal text-muted-foreground">· {hoursOf(l.id)!.note}</span>}
+                </span>
+              )}
               {loc === l.id && <span className="mt-1 block text-xs text-muted-foreground">{l.ref}</span>}
             </span>
           </button>
@@ -198,6 +208,11 @@ function Carrinho() {
               {TIMES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
+          {outOfHours && (
+            <p role="alert" className="mt-2 flex gap-2 rounded-2xl border-2 border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold text-destructive">
+              <AlertTriangle className="h-5 w-5 shrink-0" /> Horário fora do funcionamento: encomenda sujeita a aprovação.
+            </p>
+          )}
           <p className="mt-1 text-xs text-muted-foreground">Seu pedido precisa de pelo menos {lead} {lead === 1 ? "dia" : "dias"} de antecedência.</p>
         </div>
         <Textarea placeholder="Observações gerais (opcional)" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
