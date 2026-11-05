@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
 export const LOCATIONS = [
   {
     id: "bistro",
@@ -13,4 +16,25 @@ export const LOCATIONS = [
   },
 ];
 
-export const TIMES = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"];
+// Every half hour from 06:00 to 22:00 — customers may pick outside opening hours (subject to approval).
+export const TIMES = Array.from({ length: 33 }, (_, i) => {
+  const m = 360 + i * 30;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+});
+
+export type LocationHours = { id: string; open_time: string; close_time: string; note: string };
+
+export const isWithinHours = (time: string, h?: Pick<LocationHours, "open_time" | "close_time">) =>
+  !h || (time >= h.open_time && time <= h.close_time);
+
+export const hoursKey = ["location-hours"];
+export function useLocationHours() {
+  return useQuery({
+    queryKey: hoursKey,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("location_hours").select("id, open_time, close_time, note");
+      if (error) throw error;
+      return (data ?? []) as LocationHours[];
+    },
+  });
+}
