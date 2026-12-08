@@ -199,7 +199,7 @@ function SiteImages() {
       return data ?? [];
     },
   });
-  const imageFields = SITE_CONTENT_FIELDS.filter((field) => field.image);
+  const imageFields = SITE_CONTENT_FIELDS.filter((field) => field.image && ["Página inicial", "Categorias"].includes(field.section));
 
   return (
     <div className="space-y-4">
