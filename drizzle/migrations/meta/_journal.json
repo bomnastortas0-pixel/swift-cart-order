@@ -15,6 +15,13 @@
       "when": 1793904071004,
       "tag": "0001_home_items_customers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796763415312,
+      "tag": "0002_orders_payments_blocks",
+      "breakpoints": true
     }
   ]
 }

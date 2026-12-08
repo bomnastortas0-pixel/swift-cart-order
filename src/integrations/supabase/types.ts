@@ -50,32 +50,41 @@ export type Database = {
           active: boolean
           body: string
           created_at: string
+          ends_at: string | null
           id: string
           image_url: string | null
           kind: string
           sort: number
+          starts_at: string | null
           title: string
+          unit_id: string | null
         }
         ComputedFields: never
         Insert: {
           active?: boolean
           body?: string
           created_at?: string
+          ends_at?: string | null
           id?: string
           image_url?: string | null
           kind?: string
           sort?: number
+          starts_at?: string | null
           title?: string
+          unit_id?: string | null
         }
         Update: {
           active?: boolean
           body?: string
           created_at?: string
+          ends_at?: string | null
           id?: string
           image_url?: string | null
           kind?: string
           sort?: number
+          starts_at?: string | null
           title?: string
+          unit_id?: string | null
         }
         Relationships: []
       }
@@ -104,9 +113,76 @@ export type Database = {
         }
         Relationships: []
       }
+      order_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          order_id: string
+          reference: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          method: string
+          order_id: string
+          reference?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          order_id?: string
+          reference?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_status_history: {
+        Row: {
+          changed_at: string
+          id: string
+          order_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          id?: string
+          order_id: string
+          status: string
+        }
+        Update: {
+          changed_at?: string
+          id?: string
+          order_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           created_at: string
+          customer_landline: string | null
           customer_name: string | null
           customer_phone: string | null
           desired_date: string | null
@@ -114,6 +190,7 @@ export type Database = {
           id: string
           items: NonNullable<Json>
           notes: string | null
+          order_number: number
           payment: string
           pickup_location: string | null
           status: string
@@ -123,6 +200,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          customer_landline?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           desired_date?: string | null
@@ -130,6 +208,7 @@ export type Database = {
           id?: string
           items: NonNullable<Json>
           notes?: string | null
+          order_number?: number
           payment: string
           pickup_location?: string | null
           status?: string
@@ -138,6 +217,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          customer_landline?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           desired_date?: string | null
@@ -145,6 +225,7 @@ export type Database = {
           id?: string
           items?: NonNullable<Json>
           notes?: string | null
+          order_number?: number
           payment?: string
           pickup_location?: string | null
           status?: string
@@ -214,6 +295,7 @@ export type Database = {
           created_at: string
           full_name: string | null
           id: string
+          landline: string | null
           phone: string | null
           updated_at: string
         }
@@ -223,6 +305,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id: string
+          landline?: string | null
           phone?: string | null
           updated_at?: string
         }
@@ -231,8 +314,34 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          landline?: string | null
           phone?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      unit_date_blocks: {
+        Row: {
+          blocked_date: string
+          created_at: string
+          id: string
+          reason: string
+          unit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_date: string
+          created_at?: string
+          id?: string
+          reason?: string
+          unit_id: string
+        }
+        Update: {
+          blocked_date?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          unit_id?: string
         }
         Relationships: []
       }
@@ -260,6 +369,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_order_from_catalog: {
+        Args: {
+          _customer_landline: string
+          _customer_name: string
+          _customer_phone: string
+          _desired_date: string
+          _desired_time: string
+          _lines: Json
+          _notes: string
+          _payment: string
+          _pickup_location: string
+        }
+        Returns: Json
+      }
+      get_unit_date_blocks: {
+        Args: { _from: string; _to: string; _unit_id: string }
+        Returns: {
+          blocked_date: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
