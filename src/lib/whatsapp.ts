@@ -11,9 +11,11 @@ export function buildMessage(opts: {
   time: string;
   total: number;
   notes?: string;
+  orderNumber?: number;
 }) {
   const lines: string[] = [];
   lines.push("Olá, *Bom nas Tortas*! 🍰 Gostaria de fazer um pedido:");
+  if (opts.orderNumber !== undefined) lines.push(`*Pedido #${String(opts.orderNumber).padStart(4, "0")}*`);
   lines.push("");
   opts.items.forEach((i, idx) => {
     const price = opts.payment === "cash" ? i.cash : i.card;

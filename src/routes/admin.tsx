@@ -189,11 +189,11 @@ function SiteContentCard({ field, row, onSaved }: {
 
 /* ---------------- Pedidos ---------------- */
 type Order = {
-  id: string; items: { name: string; qty: number; details: string[] }[]; total: number; payment: string;
+  id: string; order_number: number; items: { name: string; qty: number; details: string[] }[]; total: number; payment: string;
   desired_date: string | null; desired_time: string | null; pickup_location: string | null;
   customer_name: string | null; customer_phone: string | null; status: string; notes: string | null; created_at: string;
 };
-const STATUS = ["novo", "confirmado", "pronto", "entregue", "cancelado"];
+const STATUS = ["recebido", "aguardando análise", "aguardando pagamento", "confirmado", "em produção", "pronto para retirada", "retirado/concluído", "cancelado"];
 
 function Orders() {
   const qc = useQueryClient();
@@ -221,13 +221,14 @@ function Orders() {
         <div key={o.id} className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft">
           <div className="flex items-start justify-between gap-2">
             <div>
+              <p className="text-xs font-bold text-primary">Pedido #{String(o.order_number).padStart(4, "0")}</p>
               <p className="font-bold">{o.customer_name || "Cliente"}</p>
               {o.customer_phone && (
                 <a className="text-sm text-primary underline" href={`https://wa.me/55${o.customer_phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">{o.customer_phone}</a>
               )}
             </div>
             <select value={o.status} onChange={(e) => update(o.id, { status: e.target.value })} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-semibold capitalize">
-              {STATUS.map((s) => <option key={s}>{s}</option>)}
+              {STATUS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           <ul className="text-sm">

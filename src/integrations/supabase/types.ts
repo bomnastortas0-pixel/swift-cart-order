@@ -111,6 +111,7 @@ export type Database = {
           id: string
           items: Json
           notes: string | null
+          order_number: number
           payment: string
           pickup_location: string | null
           status: string
@@ -126,6 +127,7 @@ export type Database = {
           id?: string
           items: Json
           notes?: string | null
+          order_number?: number
           payment: string
           pickup_location?: string | null
           status?: string
@@ -141,11 +143,36 @@ export type Database = {
           id?: string
           items?: Json
           notes?: string | null
+          order_number?: number
           payment?: string
           pickup_location?: string | null
           status?: string
           total?: number
           user_id?: string
+        }
+        Relationships: []
+      }
+      order_status_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          order_id: string
+          status: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          order_id: string
+          status: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          order_id?: string
+          status?: string
         }
         Relationships: []
       }

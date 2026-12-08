@@ -22,7 +22,8 @@ export const Route = createFileRoute("/conta")({
   component: Conta,
 });
 
-type Order = { id: string; items: CartItem[]; total: number; payment: string; desired_date: string | null; created_at: string };
+type Order = { id: string; order_number: number; items: CartItem[]; total: number; payment: string; status: string; desired_date: string | null; desired_time: string | null; pickup_location: string | null; created_at: string };
+type StatusEvent = { order_id: string; status: string; changed_at: string };
 
 function Conta() {
   const { user, profile, loading, refreshProfile } = useAuth();
@@ -30,6 +31,7 @@ function Conta() {
   const { isAdmin } = useIsAdmin();
   const [form, setForm] = useState({ full_name: "", phone: "", address: "" });
   const [orders, setOrders] = useState<Order[]>([]);
+  const [statusHistory, setStatusHistory] = useState<Record<string, StatusEvent[]>>({});
 
   useEffect(() => {
     if (profile) setForm({ full_name: profile.full_name ?? "", phone: profile.phone ?? "", address: profile.address ?? "" });
@@ -37,12 +39,27 @@ function Conta() {
 
   useEffect(() => {
     if (!user) return;
-    supabase
-      .from("orders")
-      .select("id, items, total, payment, desired_date, created_at")
-      .order("created_at", { ascending: false })
-      .limit(30)
-      .then(({ data }) => setOrders((data as unknown as Order[]) ?? []));
+    let cancelled = false;
+    const load = async () => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("id, order_number, items, total, payment, status, desired_date, desired_time, pickup_location, created_at")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (cancelled || error) return;
+      const rows = (data as unknown as Order[]) ?? [];
+      setOrders(rows);
+      if (!rows.length) return;
+      const { data: events } = await supabase.from("order_status_history").select("order_id, status, changed_at").in("order_id", rows.map((order) => order.id)).order("changed_at");
+      if (cancelled) return;
+      setStatusHistory((events ?? []).reduce<Record<string, StatusEvent[]>>((result, event) => {
+        result[event.order_id] ??= [];
+        result[event.order_id]!.push(event);
+        return result;
+      }, {}));
+    };
+    void load();
+    return () => { cancelled = true; };
   }, [user]);
 
   if (loading) return <div className="p-10 text-center text-muted-foreground">Carregando…</div>;
@@ -110,9 +127,14 @@ function Conta() {
         {orders.map((o) => (
           <div key={o.id} className="rounded-3xl border border-border bg-card p-4">
             <div className="flex justify-between text-xs text-muted-foreground">
-              <span>{new Date(o.created_at).toLocaleDateString("pt-BR")}</span>
+              <span>Pedido #{String(o.order_number).padStart(4, "0")} · {new Date(o.created_at).toLocaleDateString("pt-BR")}</span>
               <span>{o.payment}</span>
             </div>
+            <p className="mt-2 text-sm font-semibold capitalize">Status: {o.status}</p>
+            <p className="text-xs text-muted-foreground">Retirada: {o.pickup_location ?? "Unidade não informada"}{o.desired_date ? ` · ${new Date(`${o.desired_date}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}{o.desired_time ? ` às ${o.desired_time}` : ""}</p>
+            {(statusHistory[o.id]?.length ?? 0) > 0 && <ol className="mt-2 space-y-1 border-l-2 border-border pl-3 text-xs text-muted-foreground">
+              {statusHistory[o.id]!.map((event) => <li key={`${event.order_id}-${event.changed_at}-${event.status}`}><span className="font-medium capitalize">{event.status}</span> · {new Date(event.changed_at).toLocaleString("pt-BR")}</li>)}
+            </ol>}
             <ul className="mt-2 text-sm">
               {o.items.map((i) => (
                 <li key={i.key}>{i.qty}x {i.name}</li>

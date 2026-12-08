@@ -88,13 +88,12 @@ function Carrinho() {
     const parsed = schema.safeParse({ name, phone });
     if (!parsed.success) { toast.error(parsed.error.issues[0]!.message); return; }
     if (date < minDate) { toast.error("Escolha uma data com a antecedência necessária"); return; }
+    const whatsappWindow = window.open("about:blank", "_blank");
     const location = LOCATIONS.find((l) => l.id === loc)!;
     const allNotes = [outOfHours ? "⚠️ Horário fora do funcionamento — encomenda sujeita a aprovação" : "", notes.trim()].filter(Boolean).join(" | ");
-    const text = buildMessage({ items, payment, name, phone, location: `${location.name} – ${location.address}`, date, time, total, notes: allNotes });
-    const win = window.open(whatsappUrl(text), "_blank");
-    if (!win) window.location.href = whatsappUrl(text);
+    let orderNumber: number | undefined;
     if (user) {
-      await supabase.from("orders").insert({
+      const { data: order, error } = await supabase.from("orders").insert({
         user_id: user.id,
         items: items as unknown as never,
         total,
@@ -105,10 +104,20 @@ function Carrinho() {
         desired_time: time,
         customer_name: name.trim(),
         customer_phone: phone.trim(),
-      });
+      }).select("order_number").single();
+      if (error || !order) {
+        whatsappWindow?.close();
+        toast.error(error?.message ? `Não foi possível registrar o pedido: ${error.message}` : "Não foi possível registrar o pedido.");
+        return;
+      }
+      orderNumber = order.order_number;
     }
+    const text = buildMessage({ items, payment, name, phone, location: `${location.name} – ${location.address}`, date, time, total, notes: allNotes, ...(orderNumber === undefined ? {} : { orderNumber }) });
+    const target = whatsappUrl(text);
+    if (whatsappWindow) whatsappWindow.location.href = target;
+    else window.location.href = target;
     clear();
-    toast.success("Pedido enviado para o WhatsApp!");
+    toast.success(orderNumber ? `Pedido #${String(orderNumber).padStart(4, "0")} registrado. Confira e envie no WhatsApp.` : "Confira os dados e envie seu pedido pelo WhatsApp.");
   };
 
   return (
