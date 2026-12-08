@@ -50,9 +50,9 @@ function Admin() {
   return (
     <div className="space-y-5 px-4 pb-10 pt-5">
       <h1 className="text-3xl font-extrabold">Administração</h1>
-      <div className="grid grid-cols-7 gap-1 rounded-full bg-secondary p-1">
+      <div className="-mx-1 flex gap-1 overflow-x-auto rounded-2xl bg-secondary p-1">
         {(["pedidos", "produção", "imagens", "produtos", "horários", "conteúdo", "equipe"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2 text-[10px] font-semibold capitalize sm:py-2.5 sm:text-xs ${tab === t ? "bg-primary text-primary-foreground" : ""}`}>
+          <button key={t} onClick={() => setTab(t)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold capitalize transition-colors ${tab === t ? "bg-primary text-primary-foreground shadow-soft" : "hover:bg-card/70"}`}>
             {t}
           </button>
         ))}

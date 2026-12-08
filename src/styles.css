@@ -70,7 +70,7 @@
 
 :root {
   --radius: 1rem;
-  --background: oklch(0.985 0.01 85);
+  --background: oklch(0.985 0.028 94);
   --foreground: oklch(0.27 0.05 45);
   --card: oklch(0.995 0.008 85);
   --card-foreground: oklch(0.27 0.05 45);
@@ -121,11 +121,51 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
-  h1, h2, h3 { font-family: var(--font-display); }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
 }
 
-@utility bg-hero { background-image: var(--gradient-hero); }
-@utility bg-honey-grad { background-image: var(--gradient-honey); }
-@utility shadow-soft { box-shadow: var(--shadow-soft); }
-@keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.25)} 100%{transform:scale(1)} }
-@utility animate-pop { animation: pop .4s ease; }
+@utility bg-hero {
+  background-image: var(--gradient-hero);
+}
+@utility bg-honey-grad {
+  background-image: var(--gradient-honey);
+}
+@utility shadow-soft {
+  box-shadow: var(--shadow-soft);
+}
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@utility animate-pop {
+  animation: pop 0.4s ease;
+}
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@utility animate-enter {
+  animation: enter-up 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-enter {
+    animation: none !important;
+  }
+}
