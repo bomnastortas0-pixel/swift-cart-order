@@ -152,6 +152,7 @@ export type Database = {
       order_status_history: {
         Row: {
           changed_at: string
+          changed_by: string | null
           id: string
           order_id: string
           status: string
@@ -159,12 +160,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           changed_at?: string
+          changed_by?: string | null
           id?: string
           order_id: string
           status: string
         }
         Update: {
           changed_at?: string
+          changed_by?: string | null
           id?: string
           order_id?: string
           status?: string
@@ -364,6 +367,33 @@ export type Database = {
         }
         Relationships: []
       }
+      team_role_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          new_role: string
+          old_role: string | null
+          subject_user_id: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_role: string
+          old_role?: string | null
+          subject_user_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_role?: string
+          old_role?: string | null
+          subject_user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -396,10 +426,33 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_team_access: { Args: { _user_id: string }; Returns: boolean }
       phone_blocked: { Args: { _phone: string }; Returns: boolean }
+      set_team_role: { Args: { _role: string; _user_id: string }; Returns: Json }
+      get_production_orders: {
+        Args: { _limit?: number }
+        Returns: {
+          created_at: string
+          customer_landline: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          desired_date: string | null
+          desired_time: string | null
+          id: string
+          items: Json
+          notes: string | null
+          order_number: number
+          pickup_location: string | null
+          status: string
+        }[]
+      }
+      set_production_order_status: {
+        Args: { _order_id: string; _status: string }
+        Returns: Json
+      }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "manager" | "employee"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -527,7 +580,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "manager", "employee"],
     },
   },
 } as const

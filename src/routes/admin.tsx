@@ -13,6 +13,7 @@ import { homeKey } from "@/lib/home";
 import { brl, type Variant } from "@/lib/menu";
 import { paymentSummary, RECEIPT_METHODS, type ReceiptMethod } from "@/lib/payment";
 import { getProductionQueue } from "@/lib/production";
+import { TeamManagement } from "@/components/admin/TeamManagement";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { user, loading } = useAuth();
   const { isAdmin, loading: l2 } = useIsAdmin();
-  const [tab, setTab] = useState<"pedidos" | "produção" | "imagens" | "produtos" | "horários" | "conteúdo">("pedidos");
+  const [tab, setTab] = useState<"pedidos" | "produção" | "imagens" | "produtos" | "horários" | "conteúdo" | "equipe">("pedidos");
 
   if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
   if (!user || !isAdmin)
@@ -49,14 +50,14 @@ function Admin() {
   return (
     <div className="space-y-5 px-4 pb-10 pt-5">
       <h1 className="text-3xl font-extrabold">Administração</h1>
-      <div className="grid grid-cols-6 gap-1 rounded-full bg-secondary p-1">
-        {(["pedidos", "produção", "imagens", "produtos", "horários", "conteúdo"] as const).map((t) => (
+      <div className="grid grid-cols-7 gap-1 rounded-full bg-secondary p-1">
+        {(["pedidos", "produção", "imagens", "produtos", "horários", "conteúdo", "equipe"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2 text-[10px] font-semibold capitalize sm:py-2.5 sm:text-xs ${tab === t ? "bg-primary text-primary-foreground" : ""}`}>
             {t}
           </button>
         ))}
       </div>
-      {tab === "pedidos" ? <Orders /> : tab === "produção" ? <Production /> : tab === "imagens" ? <SiteImages /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : <SiteContent />}
+      {tab === "pedidos" ? <Orders /> : tab === "produção" ? <Production /> : tab === "imagens" ? <SiteImages /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : tab === "equipe" ? <TeamManagement /> : <SiteContent />}
     </div>
   );
 }

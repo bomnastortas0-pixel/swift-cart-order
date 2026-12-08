@@ -1,9 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, UtensilsCrossed, ShoppingBag, User, Info } from "lucide-react";
+import { Home, UtensilsCrossed, ShoppingBag, User, Info, ClipboardList } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCart } from "@/lib/cart";
 import { brl } from "@/lib/menu";
 import { useHomeItems } from "@/lib/home";
+import { useTeamAccess } from "@/lib/useTeamAccess";
 
 const nav = [
   { to: "/", label: "Início", icon: Home },
@@ -17,13 +18,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { count, items, bump } = useCart();
   const { data: homeItems } = useHomeItems();
+  const { isTeamMember } = useTeamAccess();
+  const visibleNav = isTeamMember
+    ? [...nav, { to: "/equipe" as const, label: "Produção", icon: ClipboardList }]
+    : nav;
   const total = items.reduce((s, i) => s + i.cash * i.qty, 0);
   const showBar = count > 0 && path !== "/carrinho";
   const now = Date.now();
-  const activeNotices = (homeItems ?? []).filter((item) =>
-    item.kind === "aviso" && item.active &&
-    (!item.starts_at || Date.parse(item.starts_at) <= now) &&
-    (!item.ends_at || Date.parse(item.ends_at) > now)
+  const activeNotices = (homeItems ?? []).filter(
+    (item) =>
+      item.kind === "aviso" &&
+      item.active &&
+      (!item.starts_at || Date.parse(item.starts_at) <= now) &&
+      (!item.ends_at || Date.parse(item.ends_at) > now),
   );
 
   return (
@@ -31,7 +38,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 flex items-center justify-between bg-background/90 px-5 py-3 backdrop-blur">
         <Link to="/" className="leading-none">
           <span className="font-script text-xl text-muted-foreground">Miguel</span>
-          <span className="block font-display text-lg font-bold tracking-tight text-primary">Bom nas Tortas</span>
+          <span className="block font-display text-lg font-bold tracking-tight text-primary">
+            Bom nas Tortas
+          </span>
         </Link>
         <Link
           to="/carrinho"
@@ -51,8 +60,20 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {activeNotices.map((notice) => (
-        <aside key={notice.id} role="status" className="mx-4 mt-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground">
-          {notice.unit_id && <span className="mb-1 block text-xs font-bold uppercase tracking-wide">{notice.unit_id === "bistro" ? "Bistrô" : notice.unit_id === "padaria" ? "Padaria" : notice.unit_id}</span>}
+        <aside
+          key={notice.id}
+          role="status"
+          className="mx-4 mt-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground"
+        >
+          {notice.unit_id && (
+            <span className="mb-1 block text-xs font-bold uppercase tracking-wide">
+              {notice.unit_id === "bistro"
+                ? "Bistrô"
+                : notice.unit_id === "padaria"
+                  ? "Padaria"
+                  : notice.unit_id}
+            </span>
+          )}
           {notice.title && <span className="block font-bold">{notice.title}</span>}
           {notice.body && <span className="block">{notice.body}</span>}
         </aside>
@@ -74,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-2xl justify-around px-2 pb-[env(safe-area-inset-bottom)]">
-          {nav.map(({ to, label, icon: Icon }) => {
+          {visibleNav.map(({ to, label, icon: Icon }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
             return (
               <Link

@@ -15,6 +15,7 @@ import { Route as CardapioRouteImport } from './routes/cardapio'
 import { Route as CarrinhoRouteImport } from './routes/carrinho'
 import { Route as ContaRouteImport } from './routes/conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
+import { Route as EquipeRouteImport } from './routes/equipe'
 import { Route as InformacoesRouteImport } from './routes/informacoes'
 import { Route as MonteSuaTortaRouteImport } from './routes/monte-sua-torta'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -49,6 +50,11 @@ const EntrarRoute = EntrarRouteImport.update({
   path: '/entrar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EquipeRoute = EquipeRouteImport.update({
+  id: '/equipe',
+  path: '/equipe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InformacoesRoute = InformacoesRouteImport.update({
   id: '/informacoes',
   path: '/informacoes',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/carrinho': typeof CarrinhoRoute
   '/conta': typeof ContaRoute
   '/entrar': typeof EntrarRoute
+  '/equipe': typeof EquipeRoute
   '/informacoes': typeof InformacoesRoute
   '/monte-sua-torta': typeof MonteSuaTortaRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/carrinho': typeof CarrinhoRoute
   '/conta': typeof ContaRoute
   '/entrar': typeof EntrarRoute
+  '/equipe': typeof EquipeRoute
   '/informacoes': typeof InformacoesRoute
   '/monte-sua-torta': typeof MonteSuaTortaRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/carrinho': typeof CarrinhoRoute
   '/conta': typeof ContaRoute
   '/entrar': typeof EntrarRoute
+  '/equipe': typeof EquipeRoute
   '/informacoes': typeof InformacoesRoute
   '/monte-sua-torta': typeof MonteSuaTortaRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/carrinho'
     | '/conta'
     | '/entrar'
+    | '/equipe'
     | '/informacoes'
     | '/monte-sua-torta'
     | '/reset-password'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/carrinho'
     | '/conta'
     | '/entrar'
+    | '/equipe'
     | '/informacoes'
     | '/monte-sua-torta'
     | '/reset-password'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/carrinho'
     | '/conta'
     | '/entrar'
+    | '/equipe'
     | '/informacoes'
     | '/monte-sua-torta'
     | '/reset-password'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   CarrinhoRoute: typeof CarrinhoRoute
   ContaRoute: typeof ContaRoute
   EntrarRoute: typeof EntrarRoute
+  EquipeRoute: typeof EquipeRoute
   InformacoesRoute: typeof InformacoesRoute
   MonteSuaTortaRoute: typeof MonteSuaTortaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntrarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/equipe': {
+      id: '/equipe'
+      path: '/equipe'
+      fullPath: '/equipe'
+      preLoaderRoute: typeof EquipeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/informacoes': {
       id: '/informacoes'
       path: '/informacoes'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   CarrinhoRoute: CarrinhoRoute,
   ContaRoute: ContaRoute,
   EntrarRoute: EntrarRoute,
+  EquipeRoute: EquipeRoute,
   InformacoesRoute: InformacoesRoute,
   MonteSuaTortaRoute: MonteSuaTortaRoute,
   ResetPasswordRoute: ResetPasswordRoute,

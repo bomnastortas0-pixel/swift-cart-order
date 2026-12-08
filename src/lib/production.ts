@@ -7,7 +7,20 @@ export type ProductionOrderFields = {
 
 const ACTIVE_PRODUCTION_STATUSES = new Set(["confirmado", "em produção", "pronto para retirada"]);
 
-export function getProductionQueue<T extends ProductionOrderFields>(orders: readonly T[], unit = "todas"): T[] {
+const EMPLOYEE_NEXT_STATUS: Record<string, string> = {
+  confirmado: "em produção",
+  "em produção": "pronto para retirada",
+  "pronto para retirada": "retirado/concluído",
+};
+
+export function getEmployeeNextProductionStatus(status: string): string | null {
+  return EMPLOYEE_NEXT_STATUS[status] ?? null;
+}
+
+export function getProductionQueue<T extends ProductionOrderFields>(
+  orders: readonly T[],
+  unit = "todas",
+): T[] {
   return orders
     .filter((order) => ACTIVE_PRODUCTION_STATUSES.has(order.status))
     .filter((order) => unit === "todas" || order.pickup_location === unit)
