@@ -325,6 +325,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_order_from_catalog: {
+        Args: {
+          _desired_date: string
+          _desired_time: string
+          _customer_landline: string
+          _customer_name: string
+          _customer_phone: string
+          _lines: Json
+          _notes: string
+          _payment: string
+          _pickup_location: string
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

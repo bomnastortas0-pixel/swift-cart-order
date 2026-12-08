@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { brl, type Product } from "@/lib/menu";
 import { useCart } from "@/lib/cart";
 
-export function ProductSheet({ product, onClose }: { product: Product | null; onClose: () => void }) {
+export function ProductSheet({ product, onClose }: { product: (Product & { dbId?: string }) | null; onClose: () => void }) {
   const { add } = useCart();
   const [variant, setVariant] = useState(0);
   const [qty, setQty] = useState(1);
@@ -33,7 +33,7 @@ export function ProductSheet({ product, onClose }: { product: Product | null; on
     if (flavors.length) details.push(`Sabores: ${flavors.join(", ")}`);
     if (product.items) details.push(product.items.join(" • "));
     if (notes.trim()) details.push(`Obs: ${notes.trim().slice(0, 300)}`);
-    add({ productId: product.id, name: product.name, details, cash: v.cash, card: v.card, qty, leadDays: product.leadDays });
+    add({ productId: product.dbId ?? product.id, variantId: v.id, name: product.name, details, cash: v.cash, card: v.card, qty, leadDays: product.leadDays });
     toast.success(`${product.name} no carrinho!`);
     onClose();
   };

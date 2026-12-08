@@ -51,6 +51,8 @@ function Builder() {
   const [obs, setObs] = useState("");
 
   const { data } = useProducts();
+  const builderProduct = data?.find((product) => product.builder === modelo);
+  const selectedVariant = builderProduct?.variants.find((variant) => variant.id === TORTA_SIZES[size]!.id) ?? builderProduct?.variants[size];
   const priceOf = (m: "simples" | "color", i: number) => {
     const t = TORTA_SIZES[i]!;
     const p = data?.find((x) => x.builder === m);
@@ -58,13 +60,14 @@ function Builder() {
     return v ? v.cash : t[m];
   };
   const s = TORTA_SIZES[size]!;
-  const extra = modelo === "color" && cores.length >= 3 ? 5 * (cores.length - 2) : 0;
+  const extra = modelo === "color" && cores.length === 2 ? 5 : 0;
   const price = priceOf(modelo, size) + extra;
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string, max: number) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : list.length < max ? [...list, v] : list);
 
   const submit = () => {
+    if (!builderProduct || !selectedVariant) { toast.error("Os preços deste produto ainda não foram carregados. Tente novamente."); return; }
     if (recheios.length === 0) { toast.error("Escolha pelo menos 1 recheio"); return; }
     if (modelo === "color" && cores.length === 0) { toast.error("Escolha pelo menos 1 cor"); return; }
     const details = [
@@ -76,7 +79,9 @@ function Builder() {
     if (frase.trim()) details.push(`Frase: "${frase.trim()}"`);
     if (obs.trim()) details.push(`Obs: ${obs.trim()}`);
     add({
-      productId: `torta-${modelo}`,
+      productId: builderProduct.id,
+      variantId: selectedVariant.id,
+      ...(modelo === "color" ? { colorCount: cores.length } : {}),
       name: `Torta Modelo ${modelo === "simples" ? "Simples" : "Color"}`,
       details,
       cash: price,
@@ -184,12 +189,12 @@ function Builder() {
           </div>
         </Step>
       ) : (
-        <Step n={4} title="Cores" hint="até 2 · 3ª cor +R$5">
+        <Step n={4} title="Cores" hint="até 2 · 2ª cor +R$5">
           <div className="grid grid-cols-5 gap-3">
             {CORES.map((c) => {
               const idx = cores.indexOf(c.name);
               return (
-                <button key={c.name} onClick={() => toggle(cores, setCores, c.name, 3)} className="flex flex-col items-center gap-1">
+              <button key={c.name} onClick={() => toggle(cores, setCores, c.name, 2)} className="flex flex-col items-center gap-1">
                   <span
                     className={`relative h-12 w-12 rounded-full border-2 shadow-soft transition-transform ${idx >= 0 ? "scale-110 border-primary" : "border-border"}`}
                     style={{ background: c.color }}

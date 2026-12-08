@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useCart } from "@/lib/cart";
+import { useCart, type CartItem } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
 import { brl } from "@/lib/menu";
 import { buildMessage, whatsappUrl } from "@/lib/whatsapp";
@@ -95,28 +95,42 @@ function Carrinho() {
     const location = LOCATIONS.find((l) => l.id === loc)!;
     const allNotes = [outOfHours ? "⚠️ Horário fora do funcionamento — encomenda sujeita a aprovação" : "", notes.trim()].filter(Boolean).join(" | ");
     let orderNumber: number | undefined;
+    let finalItems = items;
+    let finalTotal = total;
     if (user) {
-      const { data: order, error } = await supabase.from("orders").insert({
-        user_id: user.id,
-        items: items as unknown as never,
-        total,
-        payment: payment === "cash" ? "Pix / Dinheiro" : "Cartão",
-        desired_date: date,
-        notes: allNotes || null,
-        pickup_location: location.name,
-        desired_time: time,
-        customer_name: name.trim(),
-        customer_phone: phone.trim(),
-        customer_landline: landline.trim(),
-      }).select("order_number").single();
+      if (items.some((item) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId) || !item.variantId)) {
+        whatsappWindow?.close();
+        toast.error("Seu carrinho contém produtos antigos. Remova-os e adicione novamente pelo cardápio atualizado.");
+        return;
+      }
+      const { data: orderData, error } = await supabase.rpc("create_order_from_catalog", {
+        _lines: items.map((item) => ({
+          product_id: item.productId,
+          variant_id: item.variantId,
+          qty: item.qty,
+          details: item.details,
+          ...(item.colorCount === 1 || item.colorCount === 2 ? { color_count: item.colorCount } : {}),
+        })),
+        _payment: payment,
+        _desired_date: date,
+        _desired_time: time,
+        _pickup_location: location.name,
+        _customer_name: name.trim(),
+        _customer_phone: phone.trim(),
+        _customer_landline: landline.trim(),
+        _notes: allNotes,
+      });
+      const order = orderData as unknown as { order_number: number; total: number; items: CartItem[] } | null;
       if (error || !order) {
         whatsappWindow?.close();
         toast.error(error?.message ? `Não foi possível registrar o pedido: ${error.message}` : "Não foi possível registrar o pedido.");
         return;
       }
       orderNumber = order.order_number;
+      finalTotal = Number(order.total);
+      finalItems = order.items;
     }
-    const text = buildMessage({ items, payment, name, phone, landline, location: `${location.name} – ${location.address}`, date, time, total, notes: allNotes, ...(orderNumber === undefined ? {} : { orderNumber }) });
+    const text = buildMessage({ items: finalItems, payment, name, phone, landline, location: `${location.name} – ${location.address}`, date, time, total: finalTotal, notes: allNotes, ...(orderNumber === undefined ? {} : { orderNumber }) });
     const target = whatsappUrl(text);
     if (whatsappWindow) whatsappWindow.location.href = target;
     else window.location.href = target;

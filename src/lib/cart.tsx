@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 export type CartItem = {
   key: string;
   productId: string;
+  variantId?: string;
+  colorCount?: number;
   name: string;
   details: string[];
   cash: number;
