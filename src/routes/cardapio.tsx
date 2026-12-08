@@ -62,7 +62,7 @@ function Cardapio() {
           const min = p.variants.length ? Math.min(...p.variants.map((v) => v.cash)) : 0;
           const inner = (
             <>
-              <img src={p.image} alt={p.name} loading="lazy" className="h-28 w-28 shrink-0 rounded-2xl object-cover" />
+              <img src={p.image} alt={p.name} loading="lazy" className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="font-display text-lg font-bold leading-tight">{p.name}</p>
                 <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.items?.join(" • ") ?? p.desc}</p>

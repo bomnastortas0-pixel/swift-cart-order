@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Check, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import tortaImg from "@/assets/torta.jpg";
+import { contentImage, useSiteContent } from "@/lib/site-content";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +41,7 @@ function Step({ n, title, children, hint }: { n: number; title: string; hint?: s
 function Builder() {
   const search = Route.useSearch();
   const navigate = useNavigate();
+  const { data: copy } = useSiteContent();
   const { add } = useCart();
   const [modelo, setModelo] = useState<"simples" | "color">(search.modelo ?? "simples");
   const [size, setSize] = useState(1);
@@ -96,7 +98,7 @@ function Builder() {
   return (
     <div className="space-y-7 px-4 pb-32 pt-5">
       <div className="relative overflow-hidden rounded-3xl">
-        <img src={tortaImg} alt="Torta" className="h-40 w-full object-cover" />
+        <img src={contentImage(copy, "builder.image", tortaImg)} alt="Torta" className="h-40 w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-primary/90 to-transparent" />
         <div className="absolute bottom-4 left-5 text-primary-foreground">
           <h1 className="text-3xl font-extrabold">Monte sua torta</h1>
