@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { BeverageChoice } from "./beverages";
 
 export type CartItem = {
   key: string;
   productId: string;
   variantId?: string;
   colorCount?: number;
+  beverageChoice?: BeverageChoice;
   name: string;
   details: string[];
   cash: number;
@@ -35,7 +37,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const raw = localStorage.getItem(STORAGE);
       if (raw) setItems(JSON.parse(raw));
-    } catch {}
+    } catch {
+      // Local storage can be unavailable or contain invalid JSON; start with an empty cart.
+    }
     setLoaded(true);
   }, []);
   useEffect(() => {

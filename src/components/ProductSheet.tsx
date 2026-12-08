@@ -6,23 +6,35 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { brl, type Product } from "@/lib/menu";
 import { useCart } from "@/lib/cart";
+import {
+  BEVERAGE_OPTIONS,
+  getBeverageBottleCount,
+  getBeverageSurchargePerKit,
+  type BeverageChoice,
+} from "@/lib/beverages";
 
 export function ProductSheet({ product, onClose }: { product: (Product & { dbId?: string }) | null; onClose: () => void }) {
   const { add } = useCart();
   const [variant, setVariant] = useState(0);
   const [qty, setQty] = useState(1);
   const [flavors, setFlavors] = useState<string[]>([]);
+  const [beverageChoice, setBeverageChoice] = useState<BeverageChoice>("Sukita");
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
     setVariant(0);
     setQty(1);
     setFlavors([]);
+    setBeverageChoice("Sukita");
     setNotes("");
   }, [product?.id]);
 
   if (!product) return <Sheet open={false} />;
   const v = product.variants[variant]!;
+  const beverageBottleCount = getBeverageBottleCount(product.id);
+  const beverageSurcharge = getBeverageSurchargePerKit(product.id, beverageChoice);
+  const cashPrice = v.cash + beverageSurcharge;
+  const cardPrice = v.card + beverageSurcharge;
   const flavorDescriptions = product.flavors?.descriptions;
   const toggleFlavor = (f: string) =>
     setFlavors((prev) =>
@@ -33,8 +45,11 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
     const details = [v.label];
     if (flavors.length) details.push(`Sabores: ${flavors.join(", ")}`);
     if (product.items) details.push(product.items.join(" • "));
+    if (beverageBottleCount > 0) {
+      details.push(`Refrigerante: ${beverageChoice} (${beverageBottleCount} ${beverageBottleCount === 1 ? "garrafa" : "garrafas"} no kit)`);
+    }
     if (notes.trim()) details.push(`Obs: ${notes.trim().slice(0, 300)}`);
-    add({ productId: product.dbId ?? product.id, variantId: v.id, name: product.name, details, cash: v.cash, card: v.card, qty, leadDays: product.leadDays });
+    add({ productId: product.dbId ?? product.id, variantId: v.id, ...(beverageBottleCount > 0 ? { beverageChoice } : {}), name: product.name, details, cash: cashPrice, card: cardPrice, qty, leadDays: product.leadDays });
     toast.success(`${product.name} no carrinho!`);
     onClose();
   };
@@ -86,6 +101,29 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
               </button>
             ))}
           </div>
+
+          {beverageBottleCount > 0 && (
+            <div className="space-y-2" role="radiogroup" aria-label="Escolha o refrigerante do kit">
+              <p className="text-sm font-semibold">Escolha o refrigerante ({beverageBottleCount} {beverageBottleCount === 1 ? "garrafa" : "garrafas"} por kit)</p>
+              {BEVERAGE_OPTIONS.map((option) => (
+                <button
+                  key={option.name}
+                  type="button"
+                  role="radio"
+                  aria-checked={beverageChoice === option.name}
+                  onClick={() => setBeverageChoice(option.name)}
+                  className={`flex w-full items-center justify-between rounded-2xl border-2 px-4 py-3 text-left transition-all ${
+                    beverageChoice === option.name ? "border-honey bg-honey-soft" : "border-border bg-card"
+                  }`}
+                >
+                  <span className="font-semibold">{option.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {option.pricePerBottle === 0 ? "Sem acréscimo" : `+${brl(option.pricePerBottle)} por garrafa`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {product.flavors && (
             <div className="space-y-2">
@@ -150,7 +188,7 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
               </button>
             </div>
             <Button onClick={submit} className="h-12 flex-1 rounded-full text-base">
-              Adicionar · {brl(v.cash * qty)}
+              Adicionar · {brl(cashPrice * qty)}
             </Button>
           </div>
         </div>
