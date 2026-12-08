@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Trash2, ImagePlus, Pencil, Eye, EyeOff } from "lucide-react";
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { user, loading } = useAuth();
   const { isAdmin, loading: l2 } = useIsAdmin();
-  const [tab, setTab] = useState<"pedidos" | "produção" | "produtos" | "horários" | "conteúdo">("pedidos");
+  const [tab, setTab] = useState<"pedidos" | "produção" | "imagens" | "produtos" | "horários" | "conteúdo">("pedidos");
 
   if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
   if (!user || !isAdmin)
@@ -49,14 +49,14 @@ function Admin() {
   return (
     <div className="space-y-5 px-4 pb-10 pt-5">
       <h1 className="text-3xl font-extrabold">Administração</h1>
-      <div className="grid grid-cols-5 gap-1 rounded-full bg-secondary p-1">
-        {(["pedidos", "produção", "produtos", "horários", "conteúdo"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2 text-xs font-semibold capitalize sm:py-2.5 sm:text-sm ${tab === t ? "bg-primary text-primary-foreground" : ""}`}>
+      <div className="grid grid-cols-6 gap-1 rounded-full bg-secondary p-1">
+        {(["pedidos", "produção", "imagens", "produtos", "horários", "conteúdo"] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2 text-[10px] font-semibold capitalize sm:py-2.5 sm:text-xs ${tab === t ? "bg-primary text-primary-foreground" : ""}`}>
             {t}
           </button>
         ))}
       </div>
-      {tab === "pedidos" ? <Orders /> : tab === "produção" ? <Production /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : <SiteContent />}
+      {tab === "pedidos" ? <Orders /> : tab === "produção" ? <Production /> : tab === "imagens" ? <SiteImages /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : <SiteContent />}
     </div>
   );
 }
@@ -189,6 +189,41 @@ function SiteContent() {
   );
 }
 
+function SiteImages() {
+  const qc = useQueryClient();
+  const { data, isLoading, isError } = useQuery({
+    queryKey: siteContentKey,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("home_items").select("id, title, body, image_url, kind").eq("kind", "site_content");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const imageFields = SITE_CONTENT_FIELDS.filter((field) => field.image);
+
+  return (
+    <div className="space-y-4">
+      <section className="rounded-2xl bg-secondary p-4">
+        <h2 className="font-bold">Fotos da página inicial</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Troque a foto da capa e as imagens dos cards de categoria. Escolha uma foto e toque em Salvar para atualizar o site.</p>
+      </section>
+      {isLoading && <p className="text-sm text-muted-foreground">Carregando fotos salvas…</p>}
+      {isError && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">Não foi possível carregar as fotos salvas. Você ainda pode escolher uma imagem; ao salvar, o painel informará se há problema de conexão ou permissão no banco.</p>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {imageFields.map((field) => {
+          const row = data?.find((item) => item.title === field.key);
+          return <SiteContentCard
+            key={`${field.key}:${row?.image_url ?? "default"}`}
+            field={field}
+            row={row}
+            onSaved={() => { void qc.invalidateQueries({ queryKey: siteContentKey }); }}
+          />;
+        })}
+      </div>
+    </div>
+  );
+}
+
 type AnnouncementDraft = { id?: string; title: string; body: string; unit_id: string; starts_at: string; ends_at: string; active: boolean };
 function datetimeLocalValue(value: string | null) {
   if (!value) return "";
@@ -294,6 +329,9 @@ function SiteContentCard({ field, row, onSaved }: {
   const [value, setValue] = useState(row?.body ?? field.value);
   const [image, setImage] = useState(row?.image_url ?? (field.image ? field.value : null));
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => setValue(row?.body ?? field.value), [row?.body, field.value]);
+  useEffect(() => setImage(row?.image_url ?? (field.image ? field.value : null)), [row?.image_url, field.value, field.image]);
 
   const save = async () => {
     setBusy(true);
