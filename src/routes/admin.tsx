@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useIsAdmin } from "@/lib/useIsAdmin";
 import { useProducts, productsKey, categoryImage, CATEGORY_META, type DbProduct } from "@/lib/products";
-import { LOCATIONS, TIMES, useLocationHours, hoursKey, type LocationHours } from "@/lib/locations";
+import { LOCATIONS, TIMES, useLocationHours, hoursKey, blockedDatesKey, type LocationHours } from "@/lib/locations";
 import { SITE_CONTENT_FIELDS, siteContentId, siteContentKey } from "@/lib/site-content";
 import { homeKey } from "@/lib/home";
 import { brl, type Variant } from "@/lib/menu";
@@ -69,7 +69,60 @@ function Hours() {
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">Os clientes veem esses horários. Pedidos fora deles mostram o aviso "encomenda sujeita a aprovação".</p>
       {LOCATIONS.map((l) => <HoursCard key={l.id} name={l.name} initial={data.find((h) => h.id === l.id) ?? { id: l.id, open_time: "08:00", close_time: "18:00", note: "" }} onSaved={() => qc.invalidateQueries({ queryKey: hoursKey })} />)}
+      <DateBlocks />
     </div>
+  );
+}
+
+function DateBlocks() {
+  const qc = useQueryClient();
+  const [draft, setDraft] = useState({ unit_id: LOCATIONS[0]!.id, blocked_date: "", reason: "" });
+  const { data, isLoading, isError } = useQuery({
+    queryKey: [...blockedDatesKey, "admin"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("unit_date_blocks").select("id, unit_id, blocked_date, reason, created_at").order("blocked_date");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const addBlock = async () => {
+    if (!draft.blocked_date) { toast.error("Escolha uma data"); return; }
+    const { error } = await supabase.from("unit_date_blocks").insert({ unit_id: draft.unit_id, blocked_date: draft.blocked_date, reason: draft.reason.trim() });
+    if (error) { toast.error(error.code === "23505" ? "Essa unidade já está bloqueada nessa data" : `Não foi possível bloquear a data: ${error.message}`); return; }
+    toast.success("Data bloqueada para pedidos online");
+    setDraft({ ...draft, blocked_date: "", reason: "" });
+    await qc.invalidateQueries({ queryKey: blockedDatesKey });
+  };
+
+  const removeBlock = async (id: string) => {
+    if (!confirm("Remover este bloqueio de data?")) return;
+    const { error } = await supabase.from("unit_date_blocks").delete().eq("id", id);
+    if (error) { toast.error("Não foi possível remover o bloqueio"); return; }
+    toast.success("Bloqueio removido");
+    await qc.invalidateQueries({ queryKey: blockedDatesKey });
+  };
+
+  return (
+    <section className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft">
+      <div><h2 className="font-bold">Datas sem retirada</h2><p className="text-xs text-muted-foreground">O bloqueio vale somente para a unidade escolhida; o banco também rejeita pedido nessa data.</p></div>
+      <div className="grid grid-cols-2 gap-2">
+        <select aria-label="Unidade do bloqueio" value={draft.unit_id} onChange={(event) => setDraft({ ...draft, unit_id: event.target.value })} className="h-10 rounded-md border border-input bg-background px-2 text-sm">
+          {LOCATIONS.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+        </select>
+        <Input type="date" value={draft.blocked_date} onChange={(event) => setDraft({ ...draft, blocked_date: event.target.value })} />
+      </div>
+      <Input placeholder="Motivo interno (opcional)" maxLength={160} value={draft.reason} onChange={(event) => setDraft({ ...draft, reason: event.target.value })} />
+      <Button onClick={() => void addBlock()} className="w-full">Bloquear data</Button>
+      {isLoading && <p className="text-sm text-muted-foreground">Carregando bloqueios…</p>}
+      {isError && <p className="text-sm text-destructive">Não foi possível ler os bloqueios; confira a migração do calendário.</p>}
+      {(data ?? []).map((block) => (
+        <div key={block.id} className="flex items-center justify-between gap-2 rounded-xl bg-secondary p-3 text-sm">
+          <span>{LOCATIONS.find((location) => location.id === block.unit_id)?.name ?? block.unit_id} · {new Date(`${block.blocked_date}T12:00:00`).toLocaleDateString("pt-BR")}{block.reason ? ` · ${block.reason}` : ""}</span>
+          <button aria-label="Remover bloqueio" onClick={() => void removeBlock(block.id)} className="p-2 text-destructive"><Trash2 className="h-4 w-4" /></button>
+        </div>
+      ))}
+    </section>
   );
 }
 

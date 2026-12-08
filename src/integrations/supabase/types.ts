@@ -86,6 +86,33 @@ export type Database = {
         }
         Relationships: []
       }
+      unit_date_blocks: {
+        Row: {
+          blocked_date: string
+          created_at: string
+          created_by: string
+          id: string
+          reason: string
+          unit_id: string
+        }
+        Insert: {
+          blocked_date: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          reason?: string
+          unit_id: string
+        }
+        Update: {
+          blocked_date?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          reason?: string
+          unit_id?: string
+        }
+        Relationships: []
+      }
       location_hours: {
         Row: {
           close_time: string
@@ -338,6 +365,14 @@ export type Database = {
           _pickup_location: string
         }
         Returns: Json
+      }
+      get_unit_date_blocks: {
+        Args: {
+          _from: string
+          _to: string
+          _unit_id: string
+        }
+        Returns: { blocked_date: string }[]
       }
       has_role: {
         Args: {

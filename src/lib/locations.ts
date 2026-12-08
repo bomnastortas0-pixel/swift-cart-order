@@ -38,3 +38,20 @@ export function useLocationHours() {
     },
   });
 }
+
+export const blockedDatesKey = ["unit-date-blocks"];
+export function useBlockedDates(unitId: string, from: string, to: string) {
+  return useQuery({
+    queryKey: [...blockedDatesKey, unitId, from, to],
+    enabled: Boolean(unitId && from && to),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_unit_date_blocks", {
+        _unit_id: unitId,
+        _from: from,
+        _to: to,
+      });
+      if (error) throw error;
+      return (data ?? []).map((entry) => entry.blocked_date);
+    },
+  });
+}

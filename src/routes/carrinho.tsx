@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Minus, Plus, Trash2, ShoppingBag, MessageCircle } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingBag, MessageCircle, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,10 @@ import { useAuth } from "@/lib/auth";
 import { brl } from "@/lib/menu";
 import { buildMessage, whatsappUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
-import { LOCATIONS, TIMES, useLocationHours, isWithinHours } from "@/lib/locations";
+import { LOCATIONS, TIMES, useLocationHours, isWithinHours, useBlockedDates } from "@/lib/locations";
 import { MapPin, Clock, AlertTriangle } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export const Route = createFileRoute("/carrinho")({
   head: () => ({
@@ -48,6 +50,7 @@ function Carrinho() {
   const [landline, setLandline] = useState("");
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState("");
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const { data: hours } = useLocationHours();
   const hoursOf = (id: string) => hours?.find((h) => h.id === id);
   const outOfHours = !isWithinHours(time, hoursOf(loc));
@@ -66,9 +69,16 @@ function Carrinho() {
     d.setDate(d.getDate() + lead);
     return toISO(d);
   }, [lead]);
+  const maxDate = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 365 + lead);
+    return toISO(d);
+  }, [lead]);
+  const { data: blockedDates, isLoading: blockedDatesLoading, isError: blockedDatesError } = useBlockedDates(loc, minDate, maxDate);
+  const blockedDateSet = new Set(blockedDates ?? []);
   useEffect(() => {
     if (!date || date < minDate) setDate(minDate);
-  }, [minDate]);
+  }, [minDate, date]);
 
   const total = items.reduce((s, i) => s + (payment === "cash" ? i.cash : i.card) * i.qty, 0);
 
@@ -90,6 +100,8 @@ function Carrinho() {
   const send = async () => {
     const parsed = schema.safeParse({ name, phone, landline });
     if (!parsed.success) { toast.error(parsed.error.issues[0]!.message); return; }
+    if (blockedDatesLoading || blockedDatesError) { toast.error("Não foi possível verificar as datas de retirada. Tente novamente mais tarde."); return; }
+    if (!date || blockedDateSet.has(date)) { toast.error("Escolha uma data disponível para esta unidade"); return; }
     if (date < minDate) { toast.error("Escolha uma data com a antecedência necessária"); return; }
     const whatsappWindow = window.open("about:blank", "_blank");
     const location = LOCATIONS.find((l) => l.id === loc)!;
@@ -231,7 +243,20 @@ function Carrinho() {
         <div>
           <label className="mb-1 block text-sm font-medium">Data e horário de retirada</label>
           <div className="grid grid-cols-2 gap-2">
-            <Input type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} />
+            <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="justify-start overflow-hidden"><CalendarDays className="mr-2 h-4 w-4 shrink-0" />{date ? new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR") : "Escolher data"}</Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-auto p-0">
+                <Calendar
+                  mode="single"
+                  selected={date ? new Date(`${date}T12:00:00`) : undefined}
+                  onSelect={(selected) => { if (selected) { setDate(toISO(selected)); setDatePickerOpen(false); } }}
+                  disabled={(day) => { const key = toISO(day); return key < minDate || key > maxDate || blockedDateSet.has(key); }}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
             <select value={time} onChange={(e) => setTime(e.target.value)} className="h-9 rounded-md border border-input bg-transparent px-3 text-sm">
               {TIMES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
@@ -241,6 +266,9 @@ function Carrinho() {
               <AlertTriangle className="h-5 w-5 shrink-0" /> Horário fora do funcionamento: encomenda sujeita a aprovação.
             </p>
           )}
+          {blockedDateSet.has(date) && <p role="alert" className="text-xs font-semibold text-destructive">Essa data está bloqueada para {LOCATIONS.find((location) => location.id === loc)?.name ?? "a unidade escolhida"}. Escolha outra.</p>}
+          {blockedDatesError && <p role="alert" className="text-xs font-semibold text-destructive">Não foi possível consultar bloqueios de data.</p>}
+          {blockedDatesLoading && <p className="text-xs text-muted-foreground">Verificando disponibilidade de datas…</p>}
           <p className="mt-1 text-xs text-muted-foreground">Seu pedido precisa de pelo menos {lead} {lead === 1 ? "dia" : "dias"} de antecedência.</p>
         </div>
         <Textarea placeholder="Observações gerais (opcional)" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -255,7 +283,7 @@ function Carrinho() {
           <span className="font-display">Total</span>
           <span>{brl(total)}</span>
         </div>
-        <Button onClick={send} className="mt-2 h-14 w-full rounded-2xl bg-whatsapp text-base text-whatsapp-foreground hover:bg-whatsapp/90">
+        <Button disabled={blockedDatesLoading || blockedDatesError || blockedDateSet.has(date)} onClick={send} className="mt-2 h-14 w-full rounded-2xl bg-whatsapp text-base text-whatsapp-foreground hover:bg-whatsapp/90">
           <MessageCircle className="h-5 w-5" /> Enviar pedido no WhatsApp
         </Button>
       </section>
