@@ -28,7 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl pb-28">
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/60 bg-background/85 px-5 py-3 backdrop-blur">
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-background/90 px-5 py-3 backdrop-blur">
         <Link to="/" className="leading-none">
           <span className="font-script text-xl text-muted-foreground">Miguel</span>
           <span className="block font-display text-lg font-bold tracking-tight text-primary">Bom nas Tortas</span>
@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {activeNotices.map((notice) => (
-        <aside key={notice.id} role="status" className="mx-4 mt-3 rounded-2xl bg-honey-soft px-4 py-3 text-sm text-foreground shadow-soft">
+        <aside key={notice.id} role="status" className="mx-4 mt-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-foreground">
           {notice.unit_id && <span className="mb-1 block text-xs font-bold uppercase tracking-wide">{notice.unit_id === "bistro" ? "Bistrô" : notice.unit_id === "padaria" ? "Padaria" : notice.unit_id}</span>}
           {notice.title && <span className="block font-bold">{notice.title}</span>}
           {notice.body && <span className="block">{notice.body}</span>}
@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {showBar && (
         <Link
           to="/carrinho"
-          className="fixed inset-x-4 bottom-20 z-30 mx-auto flex max-w-xl items-center justify-between rounded-2xl bg-honey-grad px-5 py-3.5 font-semibold text-accent-foreground shadow-soft"
+          className="fixed inset-x-4 bottom-20 z-30 mx-auto flex max-w-xl items-center justify-between rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground shadow-soft"
         >
           <span>
             Ver carrinho · {count} {count === 1 ? "item" : "itens"}

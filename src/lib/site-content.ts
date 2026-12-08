@@ -58,6 +58,7 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
   { key: "info.contacts.phone3", section: "Informações", label: "Telefone fixo", value: "(21) 3021-5834" },
   { key: "info.contacts.instagram", section: "Informações", label: "Instagram", value: "@bomnastortas" },
   { key: "info.closing", section: "Informações", label: "Mensagem de encerramento", value: "Qualidade e carinho em cada detalhe!" },
+  { key: "builder.image", section: "Monte sua torta", label: "Imagem do topo", value: CATEGORIES[0]!.image, image: true },
 ];
 
 export type SiteContentMap = Record<string, string>;
