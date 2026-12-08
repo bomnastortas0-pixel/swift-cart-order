@@ -188,6 +188,36 @@ export type Database = {
         }
         Relationships: []
       }
+      order_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          order_id: string
+          recorded_by: string
+          reference: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          method: string
+          order_id: string
+          recorded_by?: string
+          reference?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          order_id?: string
+          recorded_by?: string
+          reference?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           active: boolean

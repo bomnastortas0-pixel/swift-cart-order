@@ -11,6 +11,7 @@ import { LOCATIONS, TIMES, useLocationHours, hoursKey, type LocationHours } from
 import { SITE_CONTENT_FIELDS, siteContentId, siteContentKey } from "@/lib/site-content";
 import { homeKey } from "@/lib/home";
 import { brl, type Variant } from "@/lib/menu";
+import { paymentSummary, RECEIPT_METHODS, type ReceiptMethod } from "@/lib/payment";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -292,6 +293,7 @@ type Order = {
   customer_name: string | null; customer_phone: string | null; customer_landline: string | null; status: string; notes: string | null; created_at: string;
 };
 const STATUS = ["recebido", "aguardando análise", "aguardando pagamento", "confirmado", "em produção", "pronto para retirada", "retirado/concluído", "cancelado"];
+const adminPaymentKey = ["admin-order-payments"];
 
 function Orders() {
   const qc = useQueryClient();
@@ -301,6 +303,16 @@ function Orders() {
       const { data, error } = await supabase.from("orders").select("*").order("desired_date", { ascending: true }).limit(200);
       if (error) throw error;
       return data as unknown as Order[];
+    },
+  });
+  const orderIds = data?.map((order) => order.id) ?? [];
+  const { data: paymentData, isError: paymentsError } = useQuery({
+    queryKey: [...adminPaymentKey, orderIds],
+    enabled: orderIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("order_payments").select("id, order_id, amount, method, reference, created_at").in("order_id", orderIds).order("created_at");
+      if (error) throw error;
+      return data ?? [];
     },
   });
   const update = async (id: string, patch: Partial<Order>) => {
@@ -348,9 +360,60 @@ function Orders() {
             <span className="text-muted-foreground">{o.payment}</span>
             <b className="text-primary">{brl(Number(o.total))}</b>
           </div>
+          <OrderPayments
+            orderId={o.id}
+            total={Number(o.total)}
+            entries={(paymentData ?? []).filter((payment) => payment.order_id === o.id)}
+            unavailable={paymentsError}
+            onSaved={() => qc.invalidateQueries({ queryKey: adminPaymentKey })}
+          />
         </div>
       ))}
     </div>
+  );
+}
+
+type OrderPaymentEntry = { id: string; order_id: string; amount: number; method: string; reference: string; created_at: string };
+function OrderPayments({ orderId, total, entries, unavailable, onSaved }: { orderId: string; total: number; entries: OrderPaymentEntry[]; unavailable: boolean; onSaved: () => void }) {
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState<ReceiptMethod>("pix");
+  const [reference, setReference] = useState("");
+  const [busy, setBusy] = useState(false);
+  const summary = paymentSummary(total, entries);
+
+  const record = async () => {
+    const value = Number(amount.replace(",", "."));
+    if (!Number.isFinite(value) || value <= 0) { toast.error("Informe um valor recebido maior que zero"); return; }
+    if (value > summary.balance) { toast.error("O valor excede o saldo pendente"); return; }
+    setBusy(true);
+    const { error } = await supabase.from("order_payments").insert({ order_id: orderId, amount: Math.round(value * 100) / 100, method, reference: reference.trim().slice(0, 240) });
+    setBusy(false);
+    if (error) { toast.error(`Não foi possível registrar: ${error.message}`); return; }
+    toast.success("Recebimento confirmado e registrado");
+    setAmount("");
+    setReference("");
+    onSaved();
+  };
+
+  return (
+    <section className="space-y-2 rounded-2xl bg-secondary/60 p-3">
+      <div className="flex justify-between text-sm"><span>Recebido</span><b>{brl(summary.received)}</b></div>
+      <div className="flex justify-between text-sm"><span>Saldo pendente</span><b>{brl(summary.balance)}</b></div>
+      {unavailable && <p className="text-xs text-destructive">Ledger indisponível; aplique a migração order_payment_ledger no Supabase.</p>}
+      {entries.map((entry) => <p key={entry.id} className="text-xs text-muted-foreground">{brl(Number(entry.amount))} · {RECEIPT_METHODS.find((option) => option.id === entry.method)?.label ?? entry.method} · {new Date(entry.created_at).toLocaleString("pt-BR")}{entry.reference ? ` · ${entry.reference}` : ""}</p>)}
+      {!unavailable && summary.balance > 0 && <div className="space-y-2 border-t border-border pt-2">
+        <p className="text-xs font-semibold">Registrar recebimento após conferência manual</p>
+        <div className="grid grid-cols-[1fr_1fr] gap-2">
+          <Input aria-label="Valor recebido" type="number" min="0.01" max={summary.balance.toFixed(2)} step="0.01" placeholder="Valor R$" value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <select aria-label="Forma do recebimento" value={method} onChange={(event) => setMethod(event.target.value as ReceiptMethod)} className="h-10 rounded-md border border-input bg-background px-2 text-sm">
+            {RECEIPT_METHODS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </select>
+        </div>
+        {method === "pix" && <p className="text-xs text-muted-foreground">Confirme o crédito no banco antes de registrar o Pix.</p>}
+        <Input aria-label="Referência do pagamento" maxLength={240} placeholder="Observação/comprovante conferido (opcional)" value={reference} onChange={(event) => setReference(event.target.value)} />
+        <Button disabled={busy} variant="outline" size="sm" className="w-full" onClick={() => void record()}>{busy ? "Registrando…" : "Registrar pagamento recebido"}</Button>
+      </div>}
+    </section>
   );
 }
 
