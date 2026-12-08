@@ -49,31 +49,40 @@ export type Database = {
           active: boolean
           body: string
           created_at: string
+          ends_at: string | null
           id: string
           image_url: string | null
           kind: string
           sort: number
+          starts_at: string | null
           title: string
+          unit_id: string | null
         }
         Insert: {
           active?: boolean
           body?: string
           created_at?: string
+          ends_at?: string | null
           id?: string
           image_url?: string | null
           kind?: string
           sort?: number
+          starts_at?: string | null
           title?: string
+          unit_id?: string | null
         }
         Update: {
           active?: boolean
           body?: string
           created_at?: string
+          ends_at?: string | null
           id?: string
           image_url?: string | null
           kind?: string
           sort?: number
+          starts_at?: string | null
           title?: string
+          unit_id?: string | null
         }
         Relationships: []
       }

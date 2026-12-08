@@ -9,6 +9,7 @@ import { useIsAdmin } from "@/lib/useIsAdmin";
 import { useProducts, productsKey, categoryImage, CATEGORY_META, type DbProduct } from "@/lib/products";
 import { LOCATIONS, TIMES, useLocationHours, hoursKey, type LocationHours } from "@/lib/locations";
 import { SITE_CONTENT_FIELDS, siteContentId, siteContentKey } from "@/lib/site-content";
+import { homeKey } from "@/lib/home";
 import { brl, type Variant } from "@/lib/menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -128,7 +129,104 @@ function SiteContent() {
           ))}
         </section>
       ))}
+      <Announcements />
     </div>
+  );
+}
+
+type AnnouncementDraft = { id?: string; title: string; body: string; unit_id: string; starts_at: string; ends_at: string; active: boolean };
+function datetimeLocalValue(value: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function Announcements() {
+  const qc = useQueryClient();
+  const [draft, setDraft] = useState<AnnouncementDraft | null>(null);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["admin-announcements"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("home_items").select("id, title, body, unit_id, starts_at, ends_at, active").eq("kind", "aviso").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const save = async () => {
+    if (!draft || (!draft.title.trim() && !draft.body.trim())) { toast.error("Informe um título ou texto para o aviso"); return; }
+    if (draft.starts_at && draft.ends_at && new Date(draft.ends_at) <= new Date(draft.starts_at)) { toast.error("O fim do aviso precisa ser posterior ao início"); return; }
+    const values = {
+      kind: "aviso",
+      title: draft.title.trim(),
+      body: draft.body.trim(),
+      unit_id: draft.unit_id || null,
+      starts_at: draft.starts_at ? new Date(draft.starts_at).toISOString() : null,
+      ends_at: draft.ends_at ? new Date(draft.ends_at).toISOString() : null,
+      active: draft.active,
+      image_url: null,
+      sort: 0,
+    };
+    const result = draft.id
+      ? await supabase.from("home_items").update(values as never).eq("id", draft.id)
+      : await supabase.from("home_items").insert(values as never);
+    if (result.error) { toast.error(`Não foi possível salvar o aviso: ${result.error.message}`); return; }
+    toast.success("Aviso salvo");
+    setDraft(null);
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["admin-announcements"] }),
+      qc.invalidateQueries({ queryKey: homeKey }),
+    ]);
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Excluir este aviso?")) return;
+    const { error } = await supabase.from("home_items").delete().eq("id", id);
+    if (error) { toast.error("Não foi possível excluir o aviso"); return; }
+    toast.success("Aviso excluído");
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["admin-announcements"] }),
+      qc.invalidateQueries({ queryKey: homeKey }),
+    ]);
+  };
+
+  return (
+    <section className="space-y-3 border-t border-border pt-5">
+      <div>
+        <h2 className="text-lg font-bold">Avisos no topo do site</h2>
+        <p className="text-sm text-muted-foreground">Agende por unidade, data e período. Avisos desativados ou fora da vigência não aparecem.</p>
+      </div>
+      <Button onClick={() => setDraft({ title: "", body: "", unit_id: "", starts_at: "", ends_at: "", active: true })} className="w-full rounded-2xl">Novo aviso</Button>
+      {isLoading && <p className="text-sm text-muted-foreground">Carregando avisos…</p>}
+      {isError && <p className="text-sm text-destructive">Não foi possível carregar os avisos.</p>}
+      {(data ?? []).map((notice) => (
+        <div key={notice.id} className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-card p-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{notice.title || notice.body}</p>
+            {notice.title && notice.body && <p className="text-sm text-muted-foreground">{notice.body}</p>}
+            <p className="mt-1 text-xs text-muted-foreground">{notice.unit_id === "bistro" ? "Bistrô" : notice.unit_id === "padaria" ? "Padaria" : "Todas as unidades"} · {notice.active ? "Ativo" : "Inativo"}</p>
+            {(notice.starts_at || notice.ends_at) && <p className="text-xs text-muted-foreground">{notice.starts_at ? new Date(notice.starts_at).toLocaleString("pt-BR") : "Sem início"} – {notice.ends_at ? new Date(notice.ends_at).toLocaleString("pt-BR") : "Sem término"}</p>}
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDraft({ id: notice.id, title: notice.title, body: notice.body, unit_id: notice.unit_id ?? "", starts_at: datetimeLocalValue(notice.starts_at), ends_at: datetimeLocalValue(notice.ends_at), active: notice.active })}>Editar</Button>
+            <button onClick={() => void remove(notice.id)} aria-label="Excluir aviso" className="p-2 text-destructive"><Trash2 className="h-4 w-4" /></button>
+          </div>
+        </div>
+      ))}
+      {draft && <div className="space-y-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
+        <Field label="Título"><Input maxLength={120} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></Field>
+        <Field label="Texto"><Textarea rows={3} maxLength={500} value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} /></Field>
+        <Field label="Unidade"><select value={draft.unit_id} onChange={(event) => setDraft({ ...draft, unit_id: event.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+          <option value="">Todas as unidades</option><option value="bistro">Bistrô</option><option value="padaria">Padaria</option>
+        </select></Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Começa em"><Input type="datetime-local" value={draft.starts_at} onChange={(event) => setDraft({ ...draft, starts_at: event.target.value })} /></Field>
+          <Field label="Termina em"><Input type="datetime-local" value={draft.ends_at} onChange={(event) => setDraft({ ...draft, ends_at: event.target.value })} /></Field>
+        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.target.checked })} /> Aviso ativo</label>
+        <div className="flex gap-2"><Button onClick={() => void save()} className="flex-1">Salvar aviso</Button><Button variant="outline" onClick={() => setDraft(null)}>Cancelar</Button></div>
+      </div>}
+    </section>
   );
 }
 

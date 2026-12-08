@@ -3,6 +3,7 @@ import { Home, UtensilsCrossed, ShoppingBag, User, Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCart } from "@/lib/cart";
 import { brl } from "@/lib/menu";
+import { useHomeItems } from "@/lib/home";
 
 const nav = [
   { to: "/", label: "Início", icon: Home },
@@ -15,8 +16,15 @@ const nav = [
 export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { count, items, bump } = useCart();
+  const { data: homeItems } = useHomeItems();
   const total = items.reduce((s, i) => s + i.cash * i.qty, 0);
   const showBar = count > 0 && path !== "/carrinho";
+  const now = Date.now();
+  const activeNotices = (homeItems ?? []).filter((item) =>
+    item.kind === "aviso" && item.active &&
+    (!item.starts_at || Date.parse(item.starts_at) <= now) &&
+    (!item.ends_at || Date.parse(item.ends_at) > now)
+  );
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl pb-28">
@@ -41,6 +49,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </Link>
       </header>
+
+      {activeNotices.map((notice) => (
+        <aside key={notice.id} role="status" className="mx-4 mt-3 rounded-2xl bg-honey-soft px-4 py-3 text-sm text-foreground shadow-soft">
+          {notice.unit_id && <span className="mb-1 block text-xs font-bold uppercase tracking-wide">{notice.unit_id === "bistro" ? "Bistrô" : notice.unit_id === "padaria" ? "Padaria" : notice.unit_id}</span>}
+          {notice.title && <span className="block font-bold">{notice.title}</span>}
+          {notice.body && <span className="block">{notice.body}</span>}
+        </aside>
+      ))}
 
       <main>{children}</main>
 

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type HomeKind = "foto" | "promo" | "aviso";
+export type HomeKind = "foto" | "promo" | "aviso" | "site_content";
 export type HomeItem = {
   id: string;
   kind: HomeKind;
@@ -10,6 +10,9 @@ export type HomeItem = {
   image_url: string | null;
   sort: number;
   active: boolean;
+  unit_id: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
 };
 
 export const homeKey = ["home-items"];
