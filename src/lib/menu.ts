@@ -18,7 +18,12 @@ export type Product = {
   image: string;
   leadDays: number;
   variants: Variant[];
-  flavors?: { options: string[]; max: number; label: string };
+  flavors?: {
+    options: string[];
+    max: number;
+    label: string;
+    descriptions?: Record<string, string>;
+  };
   builder?: "simples" | "color";
   items?: string[];
 };
@@ -56,6 +61,35 @@ export const RECHEIOS = [
   { name: "Maracujá", desc: "Musse de maracujá cremosa." },
   { name: "Morango", desc: "Musse de morango cremosa." },
 ];
+
+export const KIT_FESTA_RECHEIOS = [
+  {
+    name: "Abacaxi",
+    desc: "É feito com a fruta aonde fazemos doce caseiro, não contém pedaços, nem caroço.",
+  },
+  { name: "Ameixa", desc: "É feito com a fruta aonde fazemos doce caseiro, não contém pedaços." },
+  { name: "Amendoim", desc: "Doce de leite com amendoim triturado." },
+  { name: "Beijinho de coco", desc: "Leite condensado com coco." },
+  { name: "Bombom", desc: "Chocolate cremoso com pedaços de bombom serenata de amor." },
+  { name: "Brigadeiro", desc: "Chocolate cremoso com granulado." },
+  { name: "Chocolate", desc: "Chocolate cremoso." },
+  { name: "Musse Chocolate", desc: "Chocolate cremoso com cacau." },
+  { name: "Crocante", desc: "Doce de leite com amendoim caramelizado." },
+  { name: "Doce de leite", desc: "Doce de leite cremoso." },
+  { name: "Doce de leite com coco", desc: "Doce de leite cremoso com coco." },
+  { name: "Leite condensado", desc: "Leite condensado cremoso." },
+  { name: "Limão", desc: "Musse de limão cremoso." },
+  { name: "Maracujá", desc: "Musse de maracujá cremoso." },
+  { name: "Morango", desc: "Musse de morango cremoso." },
+];
+
+export const KIT_FESTA_FLAVOR_SLUGS = new Set([
+  "kit-0",
+  "kit-1",
+  "kit-2",
+  "kit-basico",
+  "kit-escola",
+]);
 
 export const COBERTURAS_SIMPLES = ["Morango", "Maracujá", "Chocolate", "Toda branca"];
 export const CORES = [

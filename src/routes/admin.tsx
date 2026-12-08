@@ -10,7 +10,12 @@ import { useProducts, productsKey, categoryImage, CATEGORY_META, type DbProduct 
 import { LOCATIONS, TIMES, useLocationHours, hoursKey, blockedDatesKey, type LocationHours } from "@/lib/locations";
 import { SITE_CONTENT_FIELDS, siteContentId, siteContentKey } from "@/lib/site-content";
 import { homeKey } from "@/lib/home";
-import { brl, type Variant } from "@/lib/menu";
+import {
+  brl,
+  KIT_FESTA_FLAVOR_SLUGS,
+  KIT_FESTA_RECHEIOS,
+  type Variant,
+} from "@/lib/menu";
 import { paymentSummary, RECEIPT_METHODS, type ReceiptMethod } from "@/lib/payment";
 import { getProductionQueue } from "@/lib/production";
 import { TeamManagement } from "@/components/admin/TeamManagement";
@@ -719,8 +724,17 @@ function resizeImage(file: File): Promise<string> {
 function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: () => void }) {
   const qc = useQueryClient();
   const [p, setP] = useState<Partial<DbProduct>>(initial);
-  const [flavorsText, setFlavorsText] = useState(initial.flavors?.options.join(", ") ?? "");
-  const [flavorMax, setFlavorMax] = useState(initial.flavors?.max ?? 4);
+  const defaultKitFlavors =
+    initial.category === "kits" && KIT_FESTA_FLAVOR_SLUGS.has(initial.slug ?? "")
+      ? KIT_FESTA_RECHEIOS.map(({ name }) => name)
+      : [];
+  const savedFlavors = initial.flavors?.options.length ? initial.flavors : undefined;
+  const [flavorsText, setFlavorsText] = useState(
+    savedFlavors?.options.join(", ") ?? defaultKitFlavors.join(", "),
+  );
+  const [flavorMax, setFlavorMax] = useState(
+    savedFlavors?.max ?? (defaultKitFlavors.length ? 2 : 4),
+  );
   const [itemsText, setItemsText] = useState((initial.items ?? []).join("\n"));
   const [busy, setBusy] = useState(false);
   const variants = (p.variants ?? []) as Variant[];
@@ -735,7 +749,13 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
     const row = {
       category: p.category!, name: p.name.trim(), description: p.description ?? "", image_url: p.image_url ?? null,
       lead_days: Number(p.lead_days) || 1, variants: variants.map((v) => ({ ...v, cash: Number(v.cash), card: Number(v.card) })),
-      flavors: opts.length ? { options: opts, max: flavorMax, label: `Escolha até ${flavorMax} sabores` } : null,
+      flavors: opts.length
+        ? {
+            options: opts,
+            max: flavorMax,
+            label: `Escolha até ${flavorMax} ${p.category === "kits" ? "recheios" : "sabores"}`,
+          }
+        : null,
       items: items.length ? items : null, active: p.active ?? true, sort: p.sort ?? 0, updated_at: new Date().toISOString(),
     };
     const { error } = p.id

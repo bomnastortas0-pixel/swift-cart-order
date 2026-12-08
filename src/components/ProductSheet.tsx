@@ -23,6 +23,7 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
 
   if (!product) return <Sheet open={false} />;
   const v = product.variants[variant]!;
+  const flavorDescriptions = product.flavors?.descriptions;
   const toggleFlavor = (f: string) =>
     setFlavors((prev) =>
       prev.includes(f) ? prev.filter((x) => x !== f) : prev.length < (product.flavors?.max ?? 0) ? [...prev, f] : prev,
@@ -70,12 +71,16 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
               >
                 <span>
                   <span className="font-semibold">{opt.label}</span>
-                  {opt.desc && <span className="block text-xs text-muted-foreground">{opt.desc}</span>}
+                  {opt.desc && (
+                    <span className="block text-xs text-muted-foreground">{opt.desc}</span>
+                  )}
                 </span>
                 <span className="text-right">
                   <span className="font-bold text-primary">{brl(opt.cash)}</span>
                   {opt.card !== opt.cash && (
-                    <span className="block text-[11px] text-muted-foreground">cartão {brl(opt.card)}</span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      cartão {brl(opt.card)}
+                    </span>
                   )}
                 </span>
               </button>
@@ -85,22 +90,41 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
           {product.flavors && (
             <div className="space-y-2">
               <p className="text-sm font-semibold">
-                {product.flavors.label} <span className="text-muted-foreground">({flavors.length}/{product.flavors.max})</span>
+                {product.flavors.label}{" "}
+                <span className="text-muted-foreground">
+                  ({flavors.length}/{product.flavors.max})
+                </span>
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid gap-2 sm:grid-cols-2">
                 {product.flavors.options.map((f) => (
                   <button
                     key={f}
                     onClick={() => toggleFlavor(f)}
-                    className={`rounded-full border px-3 py-1.5 text-sm transition-all ${
-                      flavors.includes(f) ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"
+                    aria-pressed={flavors.includes(f)}
+                    className={`rounded-2xl border px-3 py-2.5 text-left text-sm transition-all ${
+                      flavors.includes(f)
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card"
                     }`}
                   >
-                    {f}
+                    <span className="block font-semibold">{f}</span>
+                    {flavorDescriptions?.[f] && (
+                      <span
+                        className={`mt-1 block text-xs leading-snug ${
+                          flavors.includes(f)
+                            ? "text-primary-foreground/85"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {flavorDescriptions[f]}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">Sabores sujeitos à disponibilidade do dia.</p>
+              <p className="text-xs text-muted-foreground">
+                Sabores sujeitos à disponibilidade do dia.
+              </p>
             </div>
           )}
 
@@ -113,7 +137,11 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
 
           <div className="flex items-center gap-3">
             <div className="flex items-center rounded-full border border-border">
-              <button className="p-3" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Menos">
+              <button
+                className="p-3"
+                onClick={() => setQty(Math.max(1, qty - 1))}
+                aria-label="Menos"
+              >
                 <Minus className="h-4 w-4" />
               </button>
               <span className="w-6 text-center font-bold">{qty}</span>
