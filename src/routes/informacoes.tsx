@@ -30,8 +30,8 @@ function Info() {
   });
   const instagram = contentValue(copy, "info.contacts.instagram", "@bomnastortas");
   return (
-    <div className="space-y-8 px-4 pb-10 pt-5">
-      <h1 className="text-3xl font-extrabold">{contentValue(copy, "info.heading", "Leia com atenção")}</h1>
+    <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-8 px-4 pb-10 pt-5 sm:px-6 lg:grid-cols-2 lg:px-8">
+      <h1 className="text-3xl font-extrabold lg:col-span-2">{contentValue(copy, "info.heading", "Leia com atenção")}</h1>
 
       <section className="space-y-2">
         {regras.map((r) => (
@@ -53,7 +53,7 @@ function Info() {
         </ol>
       </section>
 
-      <section className="space-y-2">
+      <section className="space-y-2 lg:col-span-2">
         <h2 className="text-xl font-bold">{contentValue(copy, "info.contacts.heading", "Fale conosco")}</h2>
         {phones.map((p) => (
           <a key={p.number} href={p.href} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">

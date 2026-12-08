@@ -35,13 +35,13 @@ function Cardapio() {
   const list = (data ?? []).filter((p) => p.active && p.category === category.id).map(toProduct);
 
   return (
-    <div className="pb-6">
-      <div className="px-4 pt-5">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+      <div className="pt-5">
         <h1 className="text-3xl font-extrabold">Cardápio</h1>
         <p className="font-script text-xl text-muted-foreground">{category.tagline}</p>
       </div>
 
-      <div className="sticky top-[65px] z-20 -mt-1 flex gap-2 overflow-x-auto bg-background/90 px-4 py-3 backdrop-blur">
+      <div className="sticky top-[65px] z-20 -mt-1 flex gap-2 overflow-x-auto bg-background/90 py-3 backdrop-blur">
         {categories.map((c) => (
           <button
             key={c.id}
@@ -55,7 +55,7 @@ function Cardapio() {
         ))}
       </div>
 
-      <div className="space-y-4 px-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {isLoading && <p className="py-10 text-center text-muted-foreground">Carregando…</p>}
         {!isLoading && list.length === 0 && <p className="py-10 text-center text-muted-foreground">Nenhum produto nesta categoria.</p>}
         {list.map((p) => {

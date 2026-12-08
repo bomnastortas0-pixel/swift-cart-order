@@ -34,7 +34,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         { to: "/estoque" as const, label: "Estoque", icon: Package },
       ]
     : nav;
-  const wideLayout = path === "/";
   const total = items.reduce((s, i) => s + i.cash * i.qty, 0);
   const showBar = count > 0 && path !== "/carrinho";
   const now = Date.now();
@@ -47,9 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div
-      className={`mx-auto min-h-screen pb-28 md:pb-0 ${wideLayout ? "max-w-screen-2xl" : "max-w-2xl"}`}
-    >
+    <div className="mx-auto min-h-screen w-full max-w-screen-2xl pb-28 md:pb-0">
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur sm:px-5 lg:px-8">
         <Link to="/" className="shrink-0 leading-none">
           <span className="font-script text-xl text-muted-foreground">Miguel</span>

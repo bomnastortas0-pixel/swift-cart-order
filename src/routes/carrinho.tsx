@@ -84,7 +84,7 @@ function Carrinho() {
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center px-6 pt-20 text-center">
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-6 pt-20 text-center">
         <div className="grid h-24 w-24 place-items-center rounded-full bg-honey-soft">
           <ShoppingBag className="h-10 w-10 text-primary" />
         </div>
@@ -151,8 +151,8 @@ function Carrinho() {
   };
 
   return (
-    <div className="space-y-6 px-4 pb-10 pt-5">
-      <h1 className="text-3xl font-extrabold">Seu pedido</h1>
+    <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 pb-10 pt-5 sm:px-6 lg:grid-cols-2 lg:px-8">
+      <h1 className="text-3xl font-extrabold lg:col-span-2">Seu pedido</h1>
 
       <div className="space-y-3">
         {items.map((i) => {
@@ -274,7 +274,7 @@ function Carrinho() {
         <Textarea placeholder="Observações gerais (opcional)" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </section>
 
-      <section className="space-y-2 rounded-3xl bg-hero p-5 text-primary-foreground shadow-soft">
+      <section className="space-y-2 rounded-3xl bg-hero p-5 text-primary-foreground shadow-soft lg:col-span-2">
         <div className="flex justify-between text-sm opacity-90">
           <span>Sinal para confirmar (50%)</span>
           <span>{brl(total / 2)}</span>
