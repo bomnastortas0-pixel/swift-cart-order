@@ -12,6 +12,7 @@ import { SITE_CONTENT_FIELDS, siteContentId, siteContentKey } from "@/lib/site-c
 import { homeKey } from "@/lib/home";
 import { brl, type Variant } from "@/lib/menu";
 import { paymentSummary, RECEIPT_METHODS, type ReceiptMethod } from "@/lib/payment";
+import { getProductionQueue } from "@/lib/production";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { user, loading } = useAuth();
   const { isAdmin, loading: l2 } = useIsAdmin();
-  const [tab, setTab] = useState<"pedidos" | "produtos" | "horários" | "conteúdo">("pedidos");
+  const [tab, setTab] = useState<"pedidos" | "produção" | "produtos" | "horários" | "conteúdo">("pedidos");
 
   if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
   if (!user || !isAdmin)
@@ -48,14 +49,14 @@ function Admin() {
   return (
     <div className="space-y-5 px-4 pb-10 pt-5">
       <h1 className="text-3xl font-extrabold">Administração</h1>
-      <div className="grid grid-cols-4 gap-1 rounded-full bg-secondary p-1">
-        {(["pedidos", "produtos", "horários", "conteúdo"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2.5 text-sm font-semibold capitalize ${tab === t ? "bg-primary text-primary-foreground" : ""}`}>
+      <div className="grid grid-cols-5 gap-1 rounded-full bg-secondary p-1">
+        {(["pedidos", "produção", "produtos", "horários", "conteúdo"] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2 text-xs font-semibold capitalize sm:py-2.5 sm:text-sm ${tab === t ? "bg-primary text-primary-foreground" : ""}`}>
             {t}
           </button>
         ))}
       </div>
-      {tab === "pedidos" ? <Orders /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : <SiteContent />}
+      {tab === "pedidos" ? <Orders /> : tab === "produção" ? <Production /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : <SiteContent />}
     </div>
   );
 }
@@ -423,6 +424,73 @@ function Orders() {
         </div>
       ))}
     </div>
+  );
+}
+
+function Production() {
+  const qc = useQueryClient();
+  const [unit, setUnit] = useState("todas");
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["admin-orders"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("orders").select("*").order("desired_date", { ascending: true }).limit(200);
+      if (error) throw error;
+      return data as unknown as Order[];
+    },
+  });
+  const queue = getProductionQueue(data ?? [], unit);
+
+  const updateStatus = async (order: Order, status: string) => {
+    const { error } = await supabase.from("orders").update({ status } as never).eq("id", order.id);
+    if (error) { toast.error(`Não foi possível atualizar o pedido: ${error.message}`); return; }
+    toast.success(`Pedido #${String(order.order_number).padStart(4, "0")} atualizado`);
+    await qc.invalidateQueries({ queryKey: ["admin-orders"] });
+  };
+
+  if (isLoading) return <p className="text-center text-muted-foreground">Carregando fila de produção…</p>;
+  if (isError) return <p className="text-center text-destructive">Não foi possível carregar os pedidos de produção.</p>;
+
+  return (
+    <section className="space-y-3">
+      <div className="rounded-2xl bg-secondary p-3 text-sm">
+        <h2 className="font-bold">Fila de produção</h2>
+        <p className="text-muted-foreground">Exibe somente pedidos confirmados, em produção ou prontos para retirada. A equipe deve confirmar disponibilidade antes de iniciar.</p>
+      </div>
+      <label className="block text-sm font-semibold">Unidade
+        <select aria-label="Filtrar produção por unidade" value={unit} onChange={(event) => setUnit(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3">
+          <option value="todas">Todas as unidades</option>
+          {LOCATIONS.map((location) => <option key={location.id} value={location.name}>{location.name}</option>)}
+        </select>
+      </label>
+      <p className="text-xs text-muted-foreground">{queue.length} {queue.length === 1 ? "pedido na fila" : "pedidos na fila"} · ordenados por data e horário de retirada</p>
+      {!queue.length && <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">Não há pedidos confirmados para produção nesta unidade.</p>}
+      {queue.map((order) => (
+        <article key={order.id} className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft">
+          <header className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-primary">Pedido #{String(order.order_number).padStart(4, "0")}</p>
+              <p className="font-bold">{order.customer_name || "Cliente"}</p>
+              <p className="text-xs text-muted-foreground">{order.pickup_location || "Unidade não informada"}</p>
+            </div>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold capitalize">{order.status}</span>
+          </header>
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-secondary p-3 text-sm">
+            <span>Retirada</span><b className="text-right">{order.desired_date ? new Date(`${order.desired_date}T12:00:00`).toLocaleDateString("pt-BR") : "Sem data"}</b>
+            <span>Horário</span><b className="text-right">{order.desired_time || "A combinar"}</b>
+          </div>
+          <ul className="space-y-1 text-sm">
+            {order.items.map((item, index) => <li key={`${order.id}-${index}`}><b>{item.qty}×</b> {item.name}{item.details.length > 0 && <span className="block pl-5 text-xs text-muted-foreground">{item.details.join(" · ")}</span>}</li>)}
+          </ul>
+          {order.notes && <p className="rounded-xl border border-border p-3 text-xs"><b>Observações:</b> {order.notes}</p>}
+          {order.customer_phone && <a className="block text-sm text-primary underline" href={`https://wa.me/55${order.customer_phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">Contatar cliente</a>}
+          <label className="block text-sm font-semibold">Etapa da produção
+            <select aria-label={`Status do pedido ${order.order_number}`} value={order.status} onChange={(event) => void updateStatus(order, event.target.value)} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 capitalize">
+              {["confirmado", "em produção", "pronto para retirada"].map((status) => <option key={status} value={status}>{status}</option>)}
+            </select>
+          </label>
+        </article>
+      ))}
+    </section>
   );
 }
 
