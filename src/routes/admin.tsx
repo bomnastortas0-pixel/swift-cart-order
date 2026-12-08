@@ -321,8 +321,18 @@ function Announcements() {
   );
 }
 
-type SiteContentRow = { id: string; title: string; body: string; image_url: string | null; kind: string };
-function SiteContentCard({ field, row, onSaved }: {
+type SiteContentRow = {
+  id: string;
+  title: string;
+  body: string;
+  image_url: string | null;
+  kind: string;
+};
+function SiteContentCard({
+  field,
+  row,
+  onSaved,
+}: {
   field: (typeof SITE_CONTENT_FIELDS)[number];
   row: SiteContentRow | undefined;
   onSaved: () => void;
@@ -330,43 +340,92 @@ function SiteContentCard({ field, row, onSaved }: {
   const [value, setValue] = useState(row?.body ?? field.value);
   const [image, setImage] = useState(row?.image_url ?? (field.image ? field.value : null));
   const [busy, setBusy] = useState(false);
+  const [processingImage, setProcessingImage] = useState(false);
 
   useEffect(() => setValue(row?.body ?? field.value), [row?.body, field.value]);
-  useEffect(() => setImage(row?.image_url ?? (field.image ? field.value : null)), [row?.image_url, field.value, field.image]);
+  useEffect(
+    () => setImage(row?.image_url ?? (field.image ? field.value : null)),
+    [row?.image_url, field.value, field.image],
+  );
 
   const save = async () => {
+    if (processingImage || busy) return;
     setBusy(true);
-    const { error } = await supabase.from("home_items").upsert({
-      id: siteContentId(field.key),
-      kind: "site_content",
-      title: field.key,
-      body: field.image ? "" : value,
-      image_url: field.image ? image : null,
-      sort: SITE_CONTENT_FIELDS.findIndex((item) => item.key === field.key),
-      active: true,
-    } as never, { onConflict: "id" });
-    setBusy(false);
-    if (error) { toast.error(`Não foi possível salvar: ${error.message}`); return; }
-    toast.success("Conteúdo salvo!");
-    onSaved();
+    try {
+      const { error } = await supabase.from("home_items").upsert(
+        {
+          id: siteContentId(field.key),
+          kind: "site_content",
+          title: field.key,
+          body: field.image ? "" : value,
+          image_url: field.image ? image : null,
+          sort: SITE_CONTENT_FIELDS.findIndex((item) => item.key === field.key),
+          active: true,
+        } as never,
+        { onConflict: "id" },
+      );
+      if (error) throw error;
+      toast.success("Conteúdo salvo!");
+      onSaved();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Falha de conexão ou permissão no banco.";
+      toast.error(`Não foi possível salvar: ${message}`);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <Field label={field.label}>
         {field.image ? (
-          <div className="space-y-2">
+          <div className="space-y-2" aria-busy={processingImage}>
             <label className="block cursor-pointer overflow-hidden rounded-xl border border-border">
-              <img src={image || field.value} alt={field.label} className="h-40 w-full object-cover" />
-              <span className="flex items-center justify-center gap-2 bg-secondary px-3 py-2 text-sm font-semibold"><ImagePlus className="h-4 w-4" /> Escolher imagem</span>
-              <input type="file" accept="image/*" className="hidden" onChange={async (event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                try { setImage(await resizeImage(file)); } catch { toast.error("Não foi possível abrir essa imagem"); }
-                event.target.value = "";
-              }} />
+              <img
+                src={image || field.value}
+                alt={field.label}
+                className="h-40 w-full object-cover"
+              />
+              <span className="flex items-center justify-center gap-2 bg-secondary px-3 py-2 text-sm font-semibold">
+                <ImagePlus className="h-4 w-4" /> Escolher imagem
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                aria-label="Selecionar imagem"
+                className="sr-only"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  setProcessingImage(true);
+                  try {
+                    setImage(await resizeImage(file));
+                    toast.success("Prévia pronta. Toque em Salvar para publicar a foto.");
+                  } catch (error) {
+                    const message =
+                      error instanceof Error ? error.message : "Formato não suportado.";
+                    toast.error(`Não foi possível preparar a imagem: ${message}`);
+                  } finally {
+                    setProcessingImage(false);
+                    event.target.value = "";
+                  }
+                }}
+              />
             </label>
-            {image && image !== field.value && <button onClick={() => setImage(null)} className="text-xs font-semibold text-destructive underline">Voltar à imagem padrão</button>}
+            {processingImage && (
+              <p role="status" className="text-xs font-medium text-primary">
+                Preparando a foto… aguarde antes de salvar.
+              </p>
+            )}
+            {image && image !== field.value && (
+              <button
+                onClick={() => setImage(null)}
+                className="text-xs font-semibold text-destructive underline"
+              >
+                Voltar à imagem padrão
+              </button>
+            )}
           </div>
         ) : field.multiline ? (
           <Textarea rows={4} value={value} onChange={(event) => setValue(event.target.value)} />
@@ -374,7 +433,9 @@ function SiteContentCard({ field, row, onSaved }: {
           <Input value={value} onChange={(event) => setValue(event.target.value)} />
         )}
       </Field>
-      <Button disabled={busy} onClick={save} className="w-full rounded-xl">{busy ? "Salvando…" : "Salvar"}</Button>
+      <Button disabled={busy || processingImage} onClick={save} className="w-full rounded-xl">
+        {processingImage ? "Preparando foto…" : busy ? "Salvando…" : "Salvar"}
+      </Button>
     </div>
   );
 }
@@ -611,19 +672,47 @@ function Products() {
 }
 
 function resizeImage(file: File): Promise<string> {
+  if (file.type && !file.type.startsWith("image/")) {
+    return Promise.reject(new Error("Selecione um arquivo de imagem JPG, PNG ou WebP."));
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    return Promise.reject(new Error("A imagem precisa ter até 20 MB."));
+  }
+
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => {
-      const max = 800;
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = img.width * scale;
-      c.height = img.height * scale;
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL("image/jpeg", 0.8));
+    const objectUrl = URL.createObjectURL(file);
+    let settled = false;
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      URL.revokeObjectURL(objectUrl);
+      callback();
     };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
+
+    img.onload = () => {
+      try {
+        if (!img.naturalWidth || !img.naturalHeight)
+          throw new Error("A imagem está vazia ou corrompida.");
+        const max = 800;
+        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Seu navegador não conseguiu preparar a foto.");
+        context.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const resized = canvas.toDataURL("image/jpeg", 0.8);
+        if (!resized.startsWith("data:image/jpeg;base64,"))
+          throw new Error("Não foi possível converter a foto.");
+        finish(() => resolve(resized));
+      } catch (error) {
+        finish(() => reject(error));
+      }
+    };
+    img.onerror = () =>
+      finish(() => reject(new Error("Formato não reconhecido; tente uma foto JPG, PNG ou WebP.")));
+    img.src = objectUrl;
   });
 }
 
