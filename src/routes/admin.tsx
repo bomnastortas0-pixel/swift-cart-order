@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useIsAdmin } from "@/lib/useIsAdmin";
 import { useProducts, productsKey, categoryImage, CATEGORY_META, type DbProduct } from "@/lib/products";
 import { LOCATIONS, TIMES, useLocationHours, hoursKey, type LocationHours } from "@/lib/locations";
+import { SITE_CONTENT_FIELDS, siteContentId, siteContentKey } from "@/lib/site-content";
 import { brl, type Variant } from "@/lib/menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { user, loading } = useAuth();
   const { isAdmin, loading: l2 } = useIsAdmin();
-  const [tab, setTab] = useState<"pedidos" | "produtos" | "horários">("pedidos");
+  const [tab, setTab] = useState<"pedidos" | "produtos" | "horários" | "conteúdo">("pedidos");
 
   if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
   if (!user || !isAdmin)
@@ -45,14 +46,14 @@ function Admin() {
   return (
     <div className="space-y-5 px-4 pb-10 pt-5">
       <h1 className="text-3xl font-extrabold">Administração</h1>
-      <div className="grid grid-cols-3 gap-1 rounded-full bg-secondary p-1">
-        {(["pedidos", "produtos", "horários"] as const).map((t) => (
+      <div className="grid grid-cols-4 gap-1 rounded-full bg-secondary p-1">
+        {(["pedidos", "produtos", "horários", "conteúdo"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2.5 text-sm font-semibold capitalize ${tab === t ? "bg-primary text-primary-foreground" : ""}`}>
             {t}
           </button>
         ))}
       </div>
-      {tab === "pedidos" ? <Orders /> : tab === "produtos" ? <Products /> : <Hours />}
+      {tab === "pedidos" ? <Orders /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : <SiteContent />}
     </div>
   );
 }
@@ -88,6 +89,100 @@ function HoursCard({ name, initial, onSaved }: { name: string; initial: Location
       </div>
       <Input placeholder="Observação (ex: fechado aos domingos)" maxLength={120} value={h.note} onChange={(e) => setH({ ...h, note: e.target.value })} />
       <Button onClick={save} className="w-full rounded-2xl">Salvar horário</Button>
+    </div>
+  );
+}
+
+/* ---------------- Conteúdo do site ---------------- */
+function SiteContent() {
+  const qc = useQueryClient();
+  const { data, isLoading, isError } = useQuery({
+    queryKey: siteContentKey,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("home_items").select("id, title, body, image_url, kind").eq("kind", "site_content");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  if (isLoading) return <p className="text-center text-muted-foreground">Carregando conteúdo…</p>;
+  if (isError || !data) return <p className="text-center text-destructive">Não foi possível carregar o conteúdo. Confira a conexão com o banco.</p>;
+
+  const sections = [...new Set(SITE_CONTENT_FIELDS.map((field) => field.section))];
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-secondary p-4 text-sm">
+        <p className="font-bold">Edite o conteúdo público do site</p>
+        <p className="mt-1 text-muted-foreground">Textos e fotos da página inicial, categorias e informações são salvos no banco. Produtos, preços e fotos de produtos continuam na aba Produtos.</p>
+      </div>
+      {sections.map((section) => (
+        <section key={section} className="space-y-3">
+          <h2 className="text-lg font-bold">{section}</h2>
+          {SITE_CONTENT_FIELDS.filter((field) => field.section === section).map((field) => (
+            <SiteContentCard
+              key={field.key}
+              field={field}
+              row={data.find((item) => item.title === field.key)}
+              onSaved={() => qc.invalidateQueries({ queryKey: siteContentKey })}
+            />
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+type SiteContentRow = { id: string; title: string; body: string; image_url: string | null; kind: string };
+function SiteContentCard({ field, row, onSaved }: {
+  field: (typeof SITE_CONTENT_FIELDS)[number];
+  row: SiteContentRow | undefined;
+  onSaved: () => void;
+}) {
+  const [value, setValue] = useState(row?.body ?? field.value);
+  const [image, setImage] = useState(row?.image_url ?? (field.image ? field.value : null));
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    const { error } = await supabase.from("home_items").upsert({
+      id: siteContentId(field.key),
+      kind: "site_content",
+      title: field.key,
+      body: field.image ? "" : value,
+      image_url: field.image ? image : null,
+      sort: SITE_CONTENT_FIELDS.findIndex((item) => item.key === field.key),
+      active: true,
+    } as never, { onConflict: "id" });
+    setBusy(false);
+    if (error) { toast.error(`Não foi possível salvar: ${error.message}`); return; }
+    toast.success("Conteúdo salvo!");
+    onSaved();
+  };
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      <Field label={field.label}>
+        {field.image ? (
+          <div className="space-y-2">
+            <label className="block cursor-pointer overflow-hidden rounded-xl border border-border">
+              <img src={image || field.value} alt={field.label} className="h-40 w-full object-cover" />
+              <span className="flex items-center justify-center gap-2 bg-secondary px-3 py-2 text-sm font-semibold"><ImagePlus className="h-4 w-4" /> Escolher imagem</span>
+              <input type="file" accept="image/*" className="hidden" onChange={async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                try { setImage(await resizeImage(file)); } catch { toast.error("Não foi possível abrir essa imagem"); }
+                event.target.value = "";
+              }} />
+            </label>
+            {image && image !== field.value && <button onClick={() => setImage(null)} className="text-xs font-semibold text-destructive underline">Voltar à imagem padrão</button>}
+          </div>
+        ) : field.multiline ? (
+          <Textarea rows={4} value={value} onChange={(event) => setValue(event.target.value)} />
+        ) : (
+          <Input value={value} onChange={(event) => setValue(event.target.value)} />
+        )}
+      </Field>
+      <Button disabled={busy} onClick={save} className="w-full rounded-xl">{busy ? "Salvando…" : "Salvar"}</Button>
     </div>
   );
 }

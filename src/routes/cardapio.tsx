@@ -5,6 +5,7 @@ import { z } from "zod";
 import { CATEGORIES, brl, type Product } from "@/lib/menu";
 import { ProductSheet } from "@/components/ProductSheet";
 import { useProducts, toProduct } from "@/lib/products";
+import { contentValue, useSiteContent } from "@/lib/site-content";
 
 export const Route = createFileRoute("/cardapio")({
   validateSearch: z.object({ cat: z.string().optional() }),
@@ -23,7 +24,13 @@ function Cardapio() {
   const { cat } = Route.useSearch();
   const [active, setActive] = useState(cat ?? CATEGORIES[0]!.id);
   const [open, setOpen] = useState<Product | null>(null);
-  const category = CATEGORIES.find((c) => c.id === active) ?? CATEGORIES[0]!;
+  const { data: copy } = useSiteContent();
+  const categories = CATEGORIES.map((item) => ({
+    ...item,
+    name: contentValue(copy, `category.${item.id}.name`, item.name),
+    tagline: contentValue(copy, `category.${item.id}.tagline`, item.tagline),
+  }));
+  const category = categories.find((c) => c.id === active) ?? categories[0]!;
   const { data, isLoading } = useProducts();
   const list = (data ?? []).filter((p) => p.active && p.category === category.id).map(toProduct);
 
@@ -35,7 +42,7 @@ function Cardapio() {
       </div>
 
       <div className="sticky top-[65px] z-20 -mt-1 flex gap-2 overflow-x-auto bg-background/90 px-4 py-3 backdrop-blur">
-        {CATEGORIES.map((c) => (
+        {categories.map((c) => (
           <button
             key={c.id}
             onClick={() => setActive(c.id)}
