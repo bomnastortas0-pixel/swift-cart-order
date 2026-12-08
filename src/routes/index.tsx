@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarClock, HandCoins, MapPin } from "lucide-react";
+import { ArrowRight, CalendarClock, HandCoins, MapPin, Sparkles } from "lucide-react";
 import { CATEGORIES, brl } from "@/lib/menu";
 import { useProducts, toProduct } from "@/lib/products";
 import { contentImage, contentValue, useSiteContent } from "@/lib/site-content";
+import { useHomeItems } from "@/lib/home";
+import { LOCATIONS } from "@/lib/locations";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -28,140 +30,290 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { data: products } = useProducts();
   const { data: copy } = useSiteContent();
-  const t = (k: string, f: string) => contentValue(copy, k, f);
-  const kits = (products ?? []).filter((p) => p.active && p.category === "kits").map(toProduct);
-  const categories = CATEGORIES.map((c) => ({
-    ...c,
-    name: t(`category.${c.id}.name`, c.name),
-    tagline: t(`category.${c.id}.tagline`, c.tagline),
-    image: contentImage(copy, `category.${c.id}.image`, c.image),
+  const { data: homeItems } = useHomeItems();
+  const t = (key: string, fallback: string) => contentValue(copy, key, fallback);
+  const showcase = (products ?? [])
+    .filter((product) => product.active)
+    .slice(0, 6)
+    .map(toProduct);
+  const categories = CATEGORIES.map((category) => ({
+    ...category,
+    name: t(`category.${category.id}.name`, category.name),
+    tagline: t(`category.${category.id}.tagline`, category.tagline),
+    image: contentImage(copy, `category.${category.id}.image`, category.image),
   }));
+  const now = Date.now();
+  const promotion = (homeItems ?? []).find(
+    (item) =>
+      item.kind === "promo" &&
+      item.active &&
+      (!item.starts_at || Date.parse(item.starts_at) <= now) &&
+      (!item.ends_at || Date.parse(item.ends_at) > now),
+  );
+  const heroImage = contentImage(copy, "home.hero.image", CATEGORIES[0]!.image);
 
   return (
-    <div className="space-y-12 pb-8">
-      <section className="animate-enter px-4 pt-5">
-        <div className="overflow-hidden rounded-[2rem] bg-card shadow-soft transition-shadow duration-300 hover:shadow-xl">
+    <div className="space-y-14 pb-12 sm:space-y-16 lg:space-y-20">
+      <section className="animate-enter px-0 pt-2 sm:px-5 lg:pt-6">
+        <div className="relative isolate min-h-[31rem] overflow-hidden sm:rounded-[2rem] lg:min-h-[38rem]">
           <img
-            src={contentImage(copy, "home.hero.image", CATEGORIES[0]!.image)}
-            alt="Torta artesanal Bom nas Tortas"
-            width={1024}
-            height={1024}
-            className="aspect-[4/3] w-full object-cover"
+            src={heroImage}
+            alt=""
+            width={1600}
+            height={900}
+            fetchPriority="high"
+            className="absolute inset-0 -z-20 h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.02]"
           />
-          <div className="space-y-4 p-6 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
-              {t("home.hero.badge", "Desde 2009")}
-            </p>
-            <h1 className="text-4xl font-bold leading-tight text-primary">
-              {t("home.hero.title", "Sabor que celebra")}{" "}
-              <span className="block font-script text-5xl font-semibold text-accent">
-                {t("home.hero.highlight", "cada momento")}
-              </span>
-            </h1>
-            <p className="mx-auto max-w-xs text-sm text-muted-foreground">
-              {t(
-                "home.hero.description",
-                "Monte seu pedido em minutos e envie direto pelo WhatsApp.",
-              )}
-            </p>
-            <Link
-              to="/cardapio"
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 font-semibold text-primary-foreground transition-transform active:scale-95"
-            >
-              {t("home.hero.cta", "Fazer pedido")} <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4">
-        <h2 className="mb-4 text-center text-2xl font-bold">
-          {t("home.categories.heading", "O que vai ser hoje?")}
-        </h2>
-        <div className="grid grid-cols-2 gap-4">
-          {categories.map((c, index) => (
-            <Link
-              key={c.id}
-              to="/cardapio"
-              search={{ cat: c.id }}
-              style={{ animationDelay: `${index * 65}ms` }}
-              className="animate-enter group rounded-3xl p-1 text-center transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98]"
-            >
-              <div className="overflow-hidden rounded-3xl shadow-soft">
-                <img
-                  src={c.image}
-                  alt={c.name}
-                  loading="lazy"
-                  className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#2f2018]/95 via-[#2f2018]/65 to-[#2f2018]/10 md:bg-gradient-to-r md:from-[#2f2018]/95 md:via-[#2f2018]/65 md:to-[#2f2018]/10" />
+          <div className="flex min-h-[31rem] items-end px-6 pb-9 pt-24 sm:px-10 sm:pb-12 lg:min-h-[38rem] lg:items-center lg:px-16">
+            <div className="max-w-2xl text-background">
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-honey/50 bg-[#3c281d]/55 px-4 py-2 text-xs font-bold uppercase tracking-[0.22em] text-honey-soft backdrop-blur-sm">
+                <Sparkles className="h-3.5 w-3.5" />
+                {t("home.hero.badge", "Desde 2009")}
+              </p>
+              <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-6xl lg:text-7xl">
+                {t("home.hero.title", "Sabor que celebra")}
+                <span className="mt-1 block font-script text-5xl font-semibold leading-none text-honey sm:text-7xl lg:text-8xl">
+                  {t("home.hero.highlight", "cada momento")}
+                </span>
+              </h1>
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+                {t(
+                  "home.hero.description",
+                  "Monte seu pedido em minutos e envie direto pelo WhatsApp.",
+                )}
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/cardapio"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-honey px-6 py-3 font-bold text-primary shadow-soft transition-transform hover:-translate-y-0.5 active:scale-95"
+                >
+                  {t("home.hero.cta", "Fazer pedido")} <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  to="/informacoes"
+                  className="inline-flex min-h-12 items-center rounded-xl border border-white/45 bg-white/10 px-6 py-3 font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                >
+                  {t("home.hero.secondaryCta", "Conhecer a Bom nas Tortas")}
+                </Link>
               </div>
-              <p className="mt-2 font-display text-base font-bold">{c.name}</p>
-              <p className="text-xs text-muted-foreground">{c.tagline}</p>
-            </Link>
-          ))}
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-white/80 sm:text-sm">
+                {LOCATIONS.map((location) => (
+                  <span key={location.id} className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4 text-honey" /> {location.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+          <span className="pointer-events-none absolute bottom-6 right-8 hidden font-script text-3xl text-white/75 lg:block">
+            {t("home.hero.signature", "Feito com carinho")}
+          </span>
         </div>
       </section>
 
-      {kits.length > 0 && (
-        <section className="px-4">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="text-2xl font-bold">{t("home.kits.heading", "Kits Festa")}</h2>
-            <Link
-              to="/cardapio"
-              search={{ cat: "kits" }}
-              className="text-sm font-semibold text-primary"
-            >
-              {t("home.kits.link", "Ver todos")}
-            </Link>
-          </div>
-          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
-            {kits.map((p) => (
+      {showcase.length > 0 && (
+        <section className="px-4 lg:px-10">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-6 flex flex-col items-center text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary/70">
+                {t("home.products.eyebrow", "Bom nas Tortas")}
+              </p>
+              <h2 className="mt-1 font-script text-4xl font-bold text-primary sm:text-5xl">
+                {t("home.products.heading", "Da nossa vitrine")}
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">
+                {t(
+                  "home.products.description",
+                  "Escolha seus favoritos e veja as opções disponíveis no cardápio.",
+                )}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
+              {showcase.map((product, index) => {
+                const prices = product.variants
+                  .map((variant) => variant.cash)
+                  .filter((price) => Number.isFinite(price) && price >= 0);
+                const lowestPrice = prices.length ? Math.min(...prices) : null;
+                return (
+                  <Link
+                    key={product.id}
+                    to="/cardapio"
+                    search={{ cat: product.category }}
+                    style={{ animationDelay: `${index * 55}ms` }}
+                    className="animate-enter group overflow-hidden rounded-2xl border border-border/80 bg-card shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                  >
+                    <div className="relative overflow-hidden">
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        loading="lazy"
+                        className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      {lowestPrice !== null && (
+                        <span className="absolute left-2 top-2 rounded-full bg-honey px-2.5 py-1 text-[11px] font-bold text-primary shadow">
+                          A partir de {brl(lowestPrice)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-3 sm:p-4">
+                      <p className="line-clamp-2 min-h-10 font-display text-sm font-bold leading-snug sm:text-base">
+                        {product.name}
+                      </p>
+                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-primary">
+                        {t("home.products.viewOptions", "Ver opções")}{" "}
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="mt-6 text-center">
               <Link
-                key={p.id}
                 to="/cardapio"
-                search={{ cat: "kits" }}
-                className="w-48 shrink-0 snap-start overflow-hidden rounded-3xl bg-card shadow-soft transition-all duration-200 hover:-translate-y-1 hover:shadow-lg active:scale-[0.98]"
+                className="inline-flex items-center gap-2 rounded-full border border-primary/25 px-5 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-secondary"
               >
-                <img
-                  src={p.image}
-                  alt={p.name}
-                  loading="lazy"
-                  className="aspect-[4/3] w-full object-cover"
-                />
-                <div className="p-3">
-                  <p className="font-display font-bold leading-tight">{p.name}</p>
-                  <p className="mt-1 font-semibold text-primary">{brl(p.variants[0]?.cash ?? 0)}</p>
-                </div>
+                {t("home.products.link", "Ver cardápio completo")}{" "}
+                <ArrowRight className="h-4 w-4" />
               </Link>
-            ))}
+            </div>
           </div>
         </section>
       )}
 
-      <section className="mx-4 space-y-4 rounded-[2rem] border border-border bg-card p-6">
-        <div className="flex gap-3">
-          <CalendarClock className="h-5 w-5 shrink-0 text-accent" />
-          <p className="text-sm">
-            <b>{t("home.notice.leadTitle", "Antecedência:")}</b>{" "}
-            {t("home.notice.lead", "tortas 1 a 2 dias · docinhos, pães e salgadas 2 a 3 dias.")}
-          </p>
+      {promotion && (
+        <section className="px-4 lg:px-10">
+          <div className="mx-auto max-w-7xl">
+            <Link
+              to="/cardapio"
+              className="group relative isolate flex min-h-52 items-center overflow-hidden rounded-[1.75rem] bg-primary p-6 text-primary-foreground shadow-soft sm:min-h-64 sm:px-10 lg:px-14"
+            >
+              {promotion.image_url && (
+                <img
+                  src={promotion.image_url}
+                  alt=""
+                  loading="lazy"
+                  className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                />
+              )}
+              <div className="absolute inset-0 -z-10 bg-gradient-to-r from-primary via-primary/90 to-primary/55" />
+              <div className="max-w-2xl">
+                {promotion.title && (
+                  <h2 className="font-script text-4xl font-bold text-honey sm:text-5xl">
+                    {promotion.title}
+                  </h2>
+                )}
+                {promotion.body && (
+                  <p className="mt-2 max-w-xl text-sm text-white/90 sm:text-base">
+                    {promotion.body}
+                  </p>
+                )}
+                <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-honey px-4 py-2.5 text-sm font-bold text-primary">
+                  {t("home.products.link", "Ver cardápio completo")}{" "}
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </span>
+              </div>
+            </Link>
+          </div>
+        </section>
+      )}
+
+      <section className="px-4 lg:px-10">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-6 flex items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary/70">
+                {t("home.categories.eyebrow", "Explore mais")}
+              </p>
+              <h2 className="font-script text-4xl font-bold text-primary sm:text-5xl">
+                {t("home.categories.heading", "O que vai ser hoje?")}
+              </h2>
+            </div>
+            <Link
+              to="/cardapio"
+              className="hidden items-center gap-1 text-sm font-bold text-primary sm:inline-flex"
+            >
+              {t("home.categories.allLink", "Todas as categorias")}{" "}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {categories.map((category, index) => (
+              <Link
+                key={category.id}
+                to="/cardapio"
+                search={{ cat: category.id }}
+                style={{ animationDelay: `${index * 65}ms` }}
+                className={`animate-enter group relative isolate min-h-44 overflow-hidden rounded-3xl bg-primary shadow-soft transition-transform duration-300 hover:-translate-y-1 sm:min-h-52 lg:min-h-60 ${index === 0 ? "col-span-2 row-span-2 lg:min-h-[31rem]" : ""}`}
+              >
+                <img
+                  src={category.image}
+                  alt=""
+                  loading="lazy"
+                  className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#2f2018]/90 via-[#2f2018]/20 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
+                  <h3 className="font-display text-lg font-bold sm:text-xl">{category.name}</h3>
+                  <p className="mt-0.5 text-xs text-white/85 sm:text-sm">{category.tagline}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-3">
-          <HandCoins className="h-5 w-5 shrink-0 text-accent" />
-          <p className="text-sm">
-            <b>{t("home.notice.depositTitle", "Sinal de 50%")}</b>{" "}
-            {t("home.notice.deposit", "do valor para confirmar o pedido.")}
-          </p>
+      </section>
+
+      <section className="px-4 lg:px-10">
+        <div className="mx-auto grid max-w-7xl gap-4 rounded-[2rem] border border-border bg-card p-5 shadow-soft sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-8 lg:p-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary/70">
+              {t("home.service.eyebrow", "Com carinho, do nosso jeito")}
+            </p>
+            <h2 className="mt-1 font-script text-4xl font-bold text-primary sm:text-5xl">
+              {t("home.service.heading", "Para cada ocasião")}
+            </h2>
+            <p className="mt-3 max-w-md text-sm text-muted-foreground">
+              {t(
+                "home.service.description",
+                "Encomendas com retirada presencial em uma das nossas unidades.",
+              )}
+            </p>
+            <Link
+              to="/informacoes"
+              className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary"
+            >
+              {t("home.service.link", "Ver endereços e orientações")}{" "}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl bg-secondary p-4 sm:p-5">
+              <CalendarClock className="h-5 w-5 text-primary" />
+              <p className="mt-3 text-sm">
+                <b>{t("home.notice.leadTitle", "Antecedência:")}</b>{" "}
+                {t("home.notice.lead", "tortas 1 a 2 dias · docinhos, pães e salgadas 2 a 3 dias.")}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-honey-soft p-4 sm:p-5">
+              <HandCoins className="h-5 w-5 text-primary" />
+              <p className="mt-3 text-sm">
+                <b>{t("home.notice.depositTitle", "Sinal de 50%")}</b>{" "}
+                {t("home.notice.deposit", "do valor para confirmar o pedido.")}
+              </p>
+            </div>
+            {LOCATIONS.map((location) => (
+              <div
+                key={location.id}
+                className="rounded-2xl border border-border bg-background p-4 sm:p-5"
+              >
+                <MapPin className="h-5 w-5 text-primary" />
+                <p className="mt-3 font-display text-sm font-bold">{location.name}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{location.address}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-3">
-          <MapPin className="h-5 w-5 shrink-0 text-accent" />
-          <p className="text-sm">
-            <b>Retirada:</b> Bistrô Itaúna ou Padaria do Miguel.
-          </p>
-        </div>
-        <Link to="/informacoes" className="block text-sm font-semibold text-primary">
-          {t("home.notice.link", "Ver todas as informações →")}
-        </Link>
       </section>
     </div>
   );

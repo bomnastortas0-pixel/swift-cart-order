@@ -59,6 +59,84 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
   { key: "info.contacts.instagram", section: "Informações", label: "Instagram", value: "@bomnastortas" },
   { key: "info.closing", section: "Informações", label: "Mensagem de encerramento", value: "Qualidade e carinho em cada detalhe!" },
   { key: "builder.image", section: "Monte sua torta", label: "Imagem do topo", value: CATEGORIES[0]!.image, image: true },
+  {
+    key: "home.hero.secondaryCta",
+    section: "Página inicial",
+    label: "Botão secundário da capa",
+    value: "Conhecer a Bom nas Tortas",
+  },
+  {
+    key: "home.hero.signature",
+    section: "Página inicial",
+    label: "Assinatura da capa",
+    value: "Feito com carinho",
+  },
+  {
+    key: "home.products.eyebrow",
+    section: "Página inicial",
+    label: "Chamada acima da vitrine",
+    value: "Bom nas Tortas",
+  },
+  {
+    key: "home.products.heading",
+    section: "Página inicial",
+    label: "Título da vitrine de produtos",
+    value: "Da nossa vitrine",
+  },
+  {
+    key: "home.products.description",
+    section: "Página inicial",
+    label: "Descrição da vitrine",
+    value: "Escolha seus favoritos e veja as opções disponíveis no cardápio.",
+  },
+  {
+    key: "home.products.viewOptions",
+    section: "Página inicial",
+    label: "Link de opções do produto",
+    value: "Ver opções",
+  },
+  {
+    key: "home.products.link",
+    section: "Página inicial",
+    label: "Link para o cardápio",
+    value: "Ver cardápio completo",
+  },
+  {
+    key: "home.categories.eyebrow",
+    section: "Página inicial",
+    label: "Chamada acima das categorias",
+    value: "Explore mais",
+  },
+  {
+    key: "home.categories.allLink",
+    section: "Página inicial",
+    label: "Link para todas as categorias",
+    value: "Todas as categorias",
+  },
+  {
+    key: "home.service.eyebrow",
+    section: "Página inicial",
+    label: "Chamada da seção de atendimento",
+    value: "Com carinho, do nosso jeito",
+  },
+  {
+    key: "home.service.heading",
+    section: "Página inicial",
+    label: "Título da seção de atendimento",
+    value: "Para cada ocasião",
+  },
+  {
+    key: "home.service.description",
+    section: "Página inicial",
+    label: "Descrição da seção de atendimento",
+    value: "Encomendas com retirada presencial em uma das nossas unidades.",
+  },
+  {
+    key: "home.service.link",
+    section: "Página inicial",
+    label: "Link da seção de atendimento",
+    value: "Ver endereços e orientações",
+  },
 ];
 
 export type SiteContentMap = Record<string, string>;

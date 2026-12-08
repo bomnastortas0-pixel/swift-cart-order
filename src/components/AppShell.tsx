@@ -34,6 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         { to: "/estoque" as const, label: "Estoque", icon: Package },
       ]
     : nav;
+  const wideLayout = path === "/";
   const total = items.reduce((s, i) => s + i.cash * i.qty, 0);
   const showBar = count > 0 && path !== "/carrinho";
   const now = Date.now();
@@ -46,14 +47,33 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="mx-auto min-h-screen max-w-2xl pb-28">
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-background/90 px-5 py-3 backdrop-blur">
-        <Link to="/" className="leading-none">
+    <div
+      className={`mx-auto min-h-screen pb-28 md:pb-0 ${wideLayout ? "max-w-screen-2xl" : "max-w-2xl"}`}
+    >
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur sm:px-5 lg:px-8">
+        <Link to="/" className="shrink-0 leading-none">
           <span className="font-script text-xl text-muted-foreground">Miguel</span>
           <span className="block font-display text-lg font-bold tracking-tight text-primary">
             Bom nas Tortas
           </span>
         </Link>
+        <nav
+          aria-label="Navegação principal"
+          className="hidden min-w-0 flex-1 items-center justify-center gap-3 overflow-x-auto md:flex lg:gap-5"
+        >
+          {visibleNav.map(({ to, label, icon: Icon }) => {
+            const active = to === "/" ? path === "/" : path.startsWith(to);
+            return (
+              <Link
+                key={`desktop-${to}`}
+                to={to}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold transition-colors lg:text-sm ${active ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"}`}
+              >
+                <Icon className="h-4 w-4" /> {label}
+              </Link>
+            );
+          })}
+        </nav>
         <Link
           to="/carrinho"
           className="relative grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-soft"
@@ -96,7 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {showBar && (
         <Link
           to="/carrinho"
-          className="fixed inset-x-4 bottom-20 z-30 mx-auto flex max-w-xl items-center justify-between rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground shadow-soft"
+          className="fixed inset-x-4 bottom-20 z-30 mx-auto flex max-w-xl items-center justify-between rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground shadow-soft md:bottom-5"
         >
           <span>
             Ver carrinho · {count} {count === 1 ? "item" : "itens"}
@@ -105,7 +125,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-2xl justify-around px-2 pb-[env(safe-area-inset-bottom)]">
           {visibleNav.map(({ to, label, icon: Icon }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
