@@ -114,6 +114,7 @@ export type Database = {
         Row: {
           created_at: string
           customer_name: string | null
+          customer_landline: string | null
           customer_phone: string | null
           desired_date: string | null
           desired_time: string | null
@@ -130,6 +131,7 @@ export type Database = {
         Insert: {
           created_at?: string
           customer_name?: string | null
+          customer_landline?: string | null
           customer_phone?: string | null
           desired_date?: string | null
           desired_time?: string | null
@@ -146,6 +148,7 @@ export type Database = {
         Update: {
           created_at?: string
           customer_name?: string | null
+          customer_landline?: string | null
           customer_phone?: string | null
           desired_date?: string | null
           desired_time?: string | null
@@ -245,6 +248,7 @@ export type Database = {
           created_at: string
           full_name: string | null
           id: string
+          landline: string | null
           phone: string | null
           updated_at: string
         }
@@ -253,6 +257,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id: string
+          landline?: string | null
           phone?: string | null
           updated_at?: string
         }
@@ -261,6 +266,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          landline?: string | null
           phone?: string | null
           updated_at?: string
         }

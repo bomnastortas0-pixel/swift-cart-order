@@ -289,7 +289,7 @@ function SiteContentCard({ field, row, onSaved }: {
 type Order = {
   id: string; order_number: number; items: { name: string; qty: number; details: string[] }[]; total: number; payment: string;
   desired_date: string | null; desired_time: string | null; pickup_location: string | null;
-  customer_name: string | null; customer_phone: string | null; status: string; notes: string | null; created_at: string;
+  customer_name: string | null; customer_phone: string | null; customer_landline: string | null; status: string; notes: string | null; created_at: string;
 };
 const STATUS = ["recebido", "aguardando análise", "aguardando pagamento", "confirmado", "em produção", "pronto para retirada", "retirado/concluído", "cancelado"];
 
@@ -321,8 +321,9 @@ function Orders() {
             <div>
               <p className="text-xs font-bold text-primary">Pedido #{String(o.order_number).padStart(4, "0")}</p>
               <p className="font-bold">{o.customer_name || "Cliente"}</p>
+              {o.customer_landline && <p className="text-sm text-muted-foreground">Fixo: {o.customer_landline}</p>}
               {o.customer_phone && (
-                <a className="text-sm text-primary underline" href={`https://wa.me/55${o.customer_phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">{o.customer_phone}</a>
+                <a className="text-sm text-primary underline" href={`https://wa.me/55${o.customer_phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">Celular/WhatsApp: {o.customer_phone}</a>
               )}
             </div>
             <select value={o.status} onChange={(e) => update(o.id, { status: e.target.value })} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-semibold capitalize">

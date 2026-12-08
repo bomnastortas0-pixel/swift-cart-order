@@ -30,6 +30,7 @@ function Entrar() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [landline, setLandline] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -51,13 +52,15 @@ function Entrar() {
         setMode("in");
       } else if (mode === "up") {
         if (name.trim().length < 2) throw new Error("Informe seu nome");
+        if (landline.trim().length < 8) throw new Error("Informe seu telefone fixo");
+        if (phone.trim().length < 8) throw new Error("Informe seu celular ou WhatsApp");
         if (password.length < 6) throw new Error("A senha precisa ter 6+ caracteres");
         const { error } = await supabase.auth.signUp({
           email: em.data,
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { full_name: name.trim().slice(0, 100), phone: phone.trim().slice(0, 30) },
+            data: { full_name: name.trim().slice(0, 100), phone: phone.trim().slice(0, 30), landline: landline.trim().slice(0, 30) },
           },
         });
         if (error) throw error;
@@ -108,7 +111,8 @@ function Entrar() {
         {mode === "up" && (
           <>
             <Input className="h-12 rounded-2xl" placeholder="Nome completo" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
-            <Input className="h-12 rounded-2xl" placeholder="Telefone / WhatsApp" type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
+            <Input className="h-12 rounded-2xl" placeholder="Telefone fixo" aria-label="Telefone fixo" type="tel" value={landline} maxLength={30} onChange={(e) => setLandline(e.target.value)} />
+            <Input className="h-12 rounded-2xl" placeholder="Celular / WhatsApp" aria-label="Celular / WhatsApp" type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
           </>
         )}
         <Input className="h-12 rounded-2xl" placeholder="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />

@@ -28,7 +28,8 @@ export const Route = createFileRoute("/carrinho")({
 
 const schema = z.object({
   name: z.string().trim().min(2, "Informe seu nome").max(100),
-  phone: z.string().trim().min(8, "Informe seu telefone").max(30),
+  landline: z.string().trim().min(8, "Informe seu telefone fixo").max(30),
+  phone: z.string().trim().min(8, "Informe seu celular ou WhatsApp").max(30),
   address: z.string().trim().max(300).optional(),
 });
 
@@ -44,6 +45,7 @@ function Carrinho() {
   const [time, setTime] = useState("10:00");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [landline, setLandline] = useState("");
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState("");
   const { data: hours } = useLocationHours();
@@ -54,6 +56,7 @@ function Carrinho() {
     if (profile) {
       setName((v) => v || profile.full_name || "");
       setPhone((v) => v || profile.phone || "");
+      setLandline((v) => v || profile.landline || "");
     }
   }, [profile]);
 
@@ -85,7 +88,7 @@ function Carrinho() {
   }
 
   const send = async () => {
-    const parsed = schema.safeParse({ name, phone });
+    const parsed = schema.safeParse({ name, phone, landline });
     if (!parsed.success) { toast.error(parsed.error.issues[0]!.message); return; }
     if (date < minDate) { toast.error("Escolha uma data com a antecedência necessária"); return; }
     const whatsappWindow = window.open("about:blank", "_blank");
@@ -104,6 +107,7 @@ function Carrinho() {
         desired_time: time,
         customer_name: name.trim(),
         customer_phone: phone.trim(),
+        customer_landline: landline.trim(),
       }).select("order_number").single();
       if (error || !order) {
         whatsappWindow?.close();
@@ -112,7 +116,7 @@ function Carrinho() {
       }
       orderNumber = order.order_number;
     }
-    const text = buildMessage({ items, payment, name, phone, location: `${location.name} – ${location.address}`, date, time, total, notes: allNotes, ...(orderNumber === undefined ? {} : { orderNumber }) });
+    const text = buildMessage({ items, payment, name, phone, landline, location: `${location.name} – ${location.address}`, date, time, total, notes: allNotes, ...(orderNumber === undefined ? {} : { orderNumber }) });
     const target = whatsappUrl(text);
     if (whatsappWindow) whatsappWindow.location.href = target;
     else window.location.href = target;
@@ -207,8 +211,9 @@ function Carrinho() {
             <Link to="/entrar" className="font-semibold text-primary underline">Entre ou crie sua conta</Link> para salvar seus dados e o histórico de pedidos.
           </p>
         )}
-        <Input placeholder="Seu nome" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
-        <Input placeholder="Telefone / WhatsApp" type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
+        <Input placeholder="Seu nome completo" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+        <Input placeholder="Telefone fixo" aria-label="Telefone fixo" type="tel" value={landline} maxLength={30} onChange={(e) => setLandline(e.target.value)} />
+        <Input placeholder="Celular / WhatsApp" aria-label="Celular / WhatsApp" type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
         <div>
           <label className="mb-1 block text-sm font-medium">Data e horário de retirada</label>
           <div className="grid grid-cols-2 gap-2">

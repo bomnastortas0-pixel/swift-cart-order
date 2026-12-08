@@ -29,12 +29,12 @@ function Conta() {
   const { user, profile, loading, refreshProfile } = useAuth();
   const { add } = useCart();
   const { isAdmin } = useIsAdmin();
-  const [form, setForm] = useState({ full_name: "", phone: "", address: "" });
+  const [form, setForm] = useState({ full_name: "", phone: "", landline: "", address: "" });
   const [orders, setOrders] = useState<Order[]>([]);
   const [statusHistory, setStatusHistory] = useState<Record<string, StatusEvent[]>>({});
 
   useEffect(() => {
-    if (profile) setForm({ full_name: profile.full_name ?? "", phone: profile.phone ?? "", address: profile.address ?? "" });
+    if (profile) setForm({ full_name: profile.full_name ?? "", phone: profile.phone ?? "", landline: profile.landline ?? "", address: profile.address ?? "" });
   }, [profile]);
 
   useEffect(() => {
@@ -75,12 +75,16 @@ function Conta() {
     );
 
   const save = async () => {
+    if (form.full_name.trim().length < 2) { toast.error("Informe seu nome completo"); return; }
+    if (form.landline.trim().length < 8) { toast.error("Informe seu telefone fixo"); return; }
+    if (form.phone.trim().length < 8) { toast.error("Informe seu celular ou WhatsApp"); return; }
     const { error } = await supabase
       .from("profiles")
       .upsert({
         id: user.id,
         full_name: form.full_name.trim().slice(0, 100),
         phone: form.phone.trim().slice(0, 30),
+        landline: form.landline.trim().slice(0, 30),
         address: form.address.trim().slice(0, 300),
         updated_at: new Date().toISOString(),
       });
@@ -116,8 +120,9 @@ function Conta() {
 
       <section className="space-y-3 rounded-3xl border border-border bg-card p-5 shadow-soft">
         <h2 className="font-bold">Meus dados</h2>
-        <Input placeholder="Nome" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
-        <Input placeholder="Telefone / WhatsApp" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        <Input placeholder="Nome completo" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+        <Input placeholder="Telefone fixo" aria-label="Telefone fixo" type="tel" value={form.landline} onChange={(e) => setForm({ ...form, landline: e.target.value })} />
+        <Input placeholder="Celular / WhatsApp" aria-label="Celular / WhatsApp" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         <Button onClick={save} className="w-full rounded-2xl">Salvar</Button>
       </section>
 

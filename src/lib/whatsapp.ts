@@ -6,6 +6,7 @@ export function buildMessage(opts: {
   payment: "cash" | "card";
   name: string;
   phone: string;
+  landline: string;
   location: string;
   date: string;
   time: string;
@@ -31,7 +32,8 @@ export function buildMessage(opts: {
   lines.push(`📍 *Local:* ${opts.location}`);
   lines.push("");
   lines.push(`👤 ${opts.name}`);
-  lines.push(`📱 ${opts.phone}`);
+  lines.push(`☎️ Telefone fixo: ${opts.landline}`);
+  lines.push(`📱 Celular / WhatsApp: ${opts.phone}`);
   if (opts.notes) lines.push(`📝 ${opts.notes}`);
   lines.push("");
   lines.push("Aguardo a confirmação e os dados para o sinal. Obrigado(a)!");
