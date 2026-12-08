@@ -49,10 +49,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="mx-auto min-h-screen w-full max-w-screen-2xl pb-28 md:pb-0">
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border/70 bg-background/95 px-4 py-3 backdrop-blur sm:px-5 lg:px-8">
         <Link to="/" className="shrink-0 leading-none">
-          <span className="font-script text-xl text-muted-foreground">Miguel</span>
-          <span className="block font-display text-lg font-bold tracking-tight text-primary">
-            Bom nas Tortas
-          </span>
+          <img
+            src="/logo-bom-nas-tortas.png"
+            alt="Bom nas Tortas"
+            width={160}
+            height={102}
+            className="h-14 w-auto object-contain sm:h-16"
+          />
         </Link>
         <nav
           aria-label="Navegação principal"
