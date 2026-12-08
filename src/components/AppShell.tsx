@@ -1,5 +1,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, UtensilsCrossed, ShoppingBag, User, Info, ClipboardList } from "lucide-react";
+import {
+  Home,
+  UtensilsCrossed,
+  ShoppingBag,
+  User,
+  Info,
+  ClipboardList,
+  Package,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useCart } from "@/lib/cart";
 import { brl } from "@/lib/menu";
@@ -20,7 +28,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: homeItems } = useHomeItems();
   const { isTeamMember } = useTeamAccess();
   const visibleNav = isTeamMember
-    ? [...nav, { to: "/equipe" as const, label: "Produção", icon: ClipboardList }]
+    ? [
+        ...nav,
+        { to: "/equipe" as const, label: "Produção", icon: ClipboardList },
+        { to: "/estoque" as const, label: "Estoque", icon: Package },
+      ]
     : nav;
   const total = items.reduce((s, i) => s + i.cash * i.qty, 0);
   const showBar = count > 0 && path !== "/carrinho";

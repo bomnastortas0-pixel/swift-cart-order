@@ -292,6 +292,96 @@ export type Database = {
         }
         Relationships: []
       }
+      inventory_items: {
+        Row: {
+          id: string
+          name: string
+          unit: string
+          is_active: boolean
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          unit: string
+          is_active?: boolean
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          unit?: string
+          is_active?: boolean
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      inventory_balances: {
+        Row: {
+          item_id: string
+          unit_id: string
+          quantity: number
+          minimum_quantity: number
+          updated_at: string
+        }
+        Insert: {
+          item_id: string
+          unit_id: string
+          quantity?: number
+          minimum_quantity?: number
+          updated_at?: string
+        }
+        Update: {
+          item_id?: string
+          unit_id?: string
+          quantity?: number
+          minimum_quantity?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      inventory_movements: {
+        Row: {
+          id: string
+          item_id: string
+          unit_id: string
+          movement_type: string
+          quantity: number
+          delta: number
+          note: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          item_id: string
+          unit_id: string
+          movement_type: string
+          quantity: number
+          delta: number
+          note?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          item_id?: string
+          unit_id?: string
+          movement_type?: string
+          quantity?: number
+          delta?: number
+          note?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           address: string | null
@@ -448,6 +538,27 @@ export type Database = {
       }
       set_production_order_status: {
         Args: { _order_id: string; _status: string }
+        Returns: Json
+      }
+      save_inventory_item: {
+        Args: {
+          _item_id: string | null
+          _name: string
+          _unit: string
+          _is_active: boolean
+          _minimum_bistro: number
+          _minimum_padaria: number
+        }
+        Returns: string
+      }
+      record_inventory_movement: {
+        Args: {
+          _item_id: string
+          _unit_id: string
+          _movement_type: string
+          _quantity: number
+          _note?: string
+        }
         Returns: Json
       }
     }

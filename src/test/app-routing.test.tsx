@@ -22,4 +22,12 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).toBe("/equipe");
   });
+
+  it("matches the team inventory page", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/estoque");
+
+    expect(matches.at(-1)?.routeId).toBe("/estoque");
+  });
 });
