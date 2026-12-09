@@ -34,8 +34,12 @@ function Entrar() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (user) navigate({ to: "/conta" });
-  }, [user]);
+    if (user) {
+      const returnTo = sessionStorage.getItem("bnt-login-return-to");
+      sessionStorage.removeItem("bnt-login-return-to");
+      navigate({ to: returnTo === "/carrinho" ? "/carrinho" : "/conta" });
+    }
+  }, [user, navigate]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

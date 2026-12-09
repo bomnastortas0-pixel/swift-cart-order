@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { useCart } from "@/lib/cart";
 import { brl } from "@/lib/menu";
+import { useAuth } from "@/lib/auth";
 import { useHomeItems } from "@/lib/home";
 import { useTeamAccess } from "@/lib/useTeamAccess";
 
@@ -27,6 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { count, items, bump } = useCart();
   const { data: homeItems } = useHomeItems();
   const { isTeamMember } = useTeamAccess();
+  const { user, loading: authLoading } = useAuth();
   const visibleNav = isTeamMember
     ? [
         ...nav,
@@ -110,6 +112,24 @@ export function AppShell({ children }: { children: ReactNode }) {
           {notice.body && <span className="block">{notice.body}</span>}
         </aside>
       ))}
+
+      {!authLoading && !user && path !== "/entrar" && (
+        <aside
+          role="note"
+          className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-2xl border border-honey bg-honey-soft px-4 py-3 text-sm text-foreground"
+        >
+          <p>
+            <span className="block font-bold">Faça login para comprar</span>
+            <span className="block">É necessário entrar ou criar uma conta para finalizar pedidos.</span>
+          </p>
+          <Link
+            to="/entrar"
+            className="shrink-0 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground"
+          >
+            Entrar
+          </Link>
+        </aside>
+      )}
 
       <main>{children}</main>
 

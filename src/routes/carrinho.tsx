@@ -98,6 +98,12 @@ function Carrinho() {
   }
 
   const send = async () => {
+    if (!user) {
+      sessionStorage.setItem("bnt-login-return-to", "/carrinho");
+      toast.error("Faça login para finalizar sua compra.");
+      window.location.assign("/entrar");
+      return;
+    }
     const parsed = schema.safeParse({ name, phone, landline });
     if (!parsed.success) { toast.error(parsed.error.issues[0]!.message); return; }
     if (blockedDatesLoading || blockedDatesError) { toast.error("Não foi possível verificar as datas de retirada. Tente novamente mais tarde."); return; }
@@ -234,9 +240,16 @@ function Carrinho() {
       <section className="space-y-3">
         <h2 className="font-bold">Seus dados</h2>
         {!user && (
-          <p className="rounded-2xl bg-secondary p-3 text-sm">
-            <Link to="/entrar" className="font-semibold text-primary underline">Entre ou crie sua conta</Link> para salvar seus dados e o histórico de pedidos.
-          </p>
+          <div className="rounded-2xl border border-honey bg-honey-soft p-3 text-sm">
+            <p className="font-semibold">Para comprar, você precisa entrar ou criar uma conta.</p>
+            <Link
+              to="/entrar"
+              onClick={() => sessionStorage.setItem("bnt-login-return-to", "/carrinho")}
+              className="mt-2 inline-block font-semibold text-primary underline"
+            >
+              Entrar para continuar com o pedido
+            </Link>
+          </div>
         )}
         <Input placeholder="Seu nome completo" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         <Input placeholder="Telefone fixo" aria-label="Telefone fixo" type="tel" value={landline} maxLength={30} onChange={(e) => setLandline(e.target.value)} />
@@ -284,9 +297,19 @@ function Carrinho() {
           <span className="font-display">Total</span>
           <span>{brl(total)}</span>
         </div>
-        <Button disabled={blockedDatesLoading || blockedDatesError || blockedDateSet.has(date)} onClick={send} className="mt-2 h-14 w-full rounded-2xl bg-whatsapp text-base text-whatsapp-foreground hover:bg-whatsapp/90">
-          <MessageCircle className="h-5 w-5" /> Enviar pedido no WhatsApp
-        </Button>
+        {user ? (
+          <Button disabled={blockedDatesLoading || blockedDatesError || blockedDateSet.has(date)} onClick={send} className="mt-2 h-14 w-full rounded-2xl bg-whatsapp text-base text-whatsapp-foreground hover:bg-whatsapp/90">
+            <MessageCircle className="h-5 w-5" /> Enviar pedido no WhatsApp
+          </Button>
+        ) : (
+          <Link
+            to="/entrar"
+            onClick={() => sessionStorage.setItem("bnt-login-return-to", "/carrinho")}
+            className="mt-2 flex h-14 w-full items-center justify-center rounded-2xl bg-primary text-base font-semibold text-primary-foreground"
+          >
+            Entrar para comprar
+          </Link>
+        )}
       </section>
     </div>
   );
