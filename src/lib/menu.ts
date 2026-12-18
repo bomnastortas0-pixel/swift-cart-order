@@ -1,6 +1,7 @@
 import tortaImg from "@/assets/torta.jpg";
 import docinhosImg from "@/assets/docinhos.jpg";
 import salgadosImg from "@/assets/salgados.jpg";
+import pudimAsset from "@/assets/pudim.jpg.asset.json";
 
 export const WHATSAPP_NUMBER = "5521987501145";
 export const PHONES = [
@@ -298,6 +299,13 @@ export const CATEGORIES: Category[] = [
         variants: [same("kit", "Kit completo", 280)],
       },
     ],
+  },
+  {
+    id: "sobremesas",
+    name: "Sobremesas",
+    tagline: "Pudins, rabanadas e rocamboles",
+    image: pudimAsset.url,
+    products: [],
   },
 ];
 

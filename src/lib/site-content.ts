@@ -11,7 +11,8 @@ export type SiteContentField = {
   image?: boolean;
 };
 
-const categoryFields: SiteContentField[] = CATEGORIES.flatMap((category) => [
+// Keep existing field positions stable: saved content IDs depend on their index.
+const categoryFields: SiteContentField[] = CATEGORIES.filter((category) => category.id !== "sobremesas").flatMap((category) => [
   { key: `category.${category.id}.name`, section: "Categorias", label: `Nome — ${category.name}`, value: category.name },
   { key: `category.${category.id}.tagline`, section: "Categorias", label: `Chamada — ${category.name}`, value: category.tagline },
   { key: `category.${category.id}.image`, section: "Categorias", label: `Imagem — ${category.name}`, value: category.image, image: true },
@@ -137,6 +138,11 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
     label: "Link da seção de atendimento",
     value: "Ver endereços e orientações",
   },
+  ...CATEGORIES.filter((category) => category.id === "sobremesas").flatMap((category) => [
+    { key: `category.${category.id}.name`, section: "Categorias", label: `Nome — ${category.name}`, value: category.name },
+    { key: `category.${category.id}.tagline`, section: "Categorias", label: `Chamada — ${category.name}`, value: category.tagline },
+    { key: `category.${category.id}.image`, section: "Categorias", label: `Imagem — ${category.name}`, value: category.image, image: true },
+  ]),
 ];
 
 export type SiteContentMap = Record<string, string>;

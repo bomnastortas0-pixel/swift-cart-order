@@ -129,6 +129,8 @@ function Inventory() {
     }
     setBusy(true);
     const { error } = await supabase.rpc("save_inventory_item", {
+      // PostgREST accepts null to create an item; generated RPC types omit SQL nullability.
+      // @ts-expect-error The SQL function explicitly handles a null item ID.
       _item_id: draft.id,
       _name: draft.name.trim(),
       _unit: draft.unit.trim(),

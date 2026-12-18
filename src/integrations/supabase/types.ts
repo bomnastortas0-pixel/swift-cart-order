@@ -88,6 +88,115 @@ export type Database = {
         }
         Relationships: []
       }
+      inventory_balances: {
+        Row: {
+          item_id: string
+          minimum_quantity: number
+          quantity: number
+          unit_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          item_id: string
+          minimum_quantity?: number
+          quantity?: number
+          unit_id: string
+          updated_at?: string
+        }
+        Update: {
+          item_id?: string
+          minimum_quantity?: number
+          quantity?: number
+          unit_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_balances_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_items: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          unit: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          unit: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      inventory_movements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          delta: number
+          id: string
+          item_id: string
+          movement_type: string
+          note: string
+          quantity: number
+          unit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          delta: number
+          id?: string
+          item_id: string
+          movement_type: string
+          note?: string
+          quantity: number
+          unit_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          delta?: number
+          id?: string
+          item_id?: string
+          movement_type?: string
+          note?: string
+          quantity?: number
+          unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       location_hours: {
         Row: {
           close_time: string
@@ -320,6 +429,34 @@ export type Database = {
         }
         Relationships: []
       }
+      team_role_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          new_role: string
+          old_role: string | null
+          subject_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_role: string
+          old_role?: string | null
+          subject_user_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_role?: string
+          old_role?: string | null
+          subject_user_id?: string
+        }
+        Relationships: []
+      }
       unit_date_blocks: {
         Row: {
           blocked_date: string
@@ -383,6 +520,23 @@ export type Database = {
         }
         Returns: Json
       }
+      get_production_orders: {
+        Args: { _limit?: number }
+        Returns: {
+          created_at: string
+          customer_landline: string
+          customer_name: string
+          customer_phone: string
+          desired_date: string
+          desired_time: string
+          id: string
+          items: Json
+          notes: string
+          order_number: number
+          pickup_location: string
+          status: string
+        }[]
+      }
       get_unit_date_blocks: {
         Args: { _from: string; _to: string; _unit_id: string }
         Returns: {
@@ -396,10 +550,40 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_team_access: { Args: { _user_id: string }; Returns: boolean }
       phone_blocked: { Args: { _phone: string }; Returns: boolean }
+      record_inventory_movement: {
+        Args: {
+          _item_id: string
+          _movement_type: string
+          _note?: string
+          _quantity: number
+          _unit_id: string
+        }
+        Returns: Json
+      }
+      save_inventory_item: {
+        Args: {
+          _is_active: boolean
+          _item_id: string
+          _minimum_bistro: number
+          _minimum_padaria: number
+          _name: string
+          _unit: string
+        }
+        Returns: string
+      }
+      set_production_order_status: {
+        Args: { _order_id: string; _status: string }
+        Returns: Json
+      }
+      set_team_role: {
+        Args: { _role: string; _user_id: string }
+        Returns: Json
+      }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "manager" | "employee"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -527,7 +711,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "manager", "employee"],
     },
   },
 } as const

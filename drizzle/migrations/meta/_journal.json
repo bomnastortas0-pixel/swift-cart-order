@@ -22,6 +22,20 @@
       "when": 1796763415312,
       "tag": "0002_orders_payments_blocks",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797631940810,
+      "tag": "0003_apply_existing_team_roles_production",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797631957982,
+      "tag": "0004_apply_existing_inventory_core",
+      "breakpoints": true
     }
   ]
 }
