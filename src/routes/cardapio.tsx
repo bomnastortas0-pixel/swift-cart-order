@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus, Wand2 } from "lucide-react";
 import { z } from "zod";
-import { CATEGORIES, brl, type Product } from "@/lib/menu";
+import { CATEGORIES, FLYER_PRODUCTS, brl, type Product } from "@/lib/menu";
 import { ProductSheet } from "@/components/ProductSheet";
 import { useProducts, toProduct } from "@/lib/products";
 import { contentValue, useSiteContent } from "@/lib/site-content";
@@ -32,7 +32,13 @@ function Cardapio() {
   }));
   const category = categories.find((c) => c.id === active) ?? categories[0]!;
   const { data, isLoading } = useProducts();
-  const list = (data ?? []).filter((p) => p.active && p.category === category.id).map(toProduct);
+  const databaseProducts = (data ?? []).filter((p) => p.active && p.category === category.id).map(toProduct);
+  const list = [
+    ...databaseProducts,
+    ...FLYER_PRODUCTS.filter(
+      (product) => product.category === category.id && !databaseProducts.some((saved) => saved.id === product.id),
+    ),
+  ];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">

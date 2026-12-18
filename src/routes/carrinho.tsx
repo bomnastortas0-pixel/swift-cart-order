@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCart, type CartItem } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
-import { brl } from "@/lib/menu";
+import { FLYER_PRODUCTS, brl } from "@/lib/menu";
 import { buildMessage, whatsappUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
 import { LOCATIONS, TIMES, useLocationHours, isWithinHours, useBlockedDates } from "@/lib/locations";
@@ -117,7 +117,8 @@ function Carrinho() {
     let orderNumber: number | undefined;
     let finalItems = items;
     let finalTotal = total;
-    if (user) {
+    const hasFlyerProduct = items.some((item) => FLYER_PRODUCTS.some((product) => product.id === item.productId));
+    if (user && !hasFlyerProduct) {
       if (items.some((item) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId) || !item.variantId)) {
         whatsappWindow?.close();
         toast.error("Seu carrinho contém produtos antigos. Remova-os e adicione novamente pelo cardápio atualizado.");
@@ -156,7 +157,7 @@ function Carrinho() {
     if (whatsappWindow) whatsappWindow.location.href = target;
     else window.location.href = target;
     clear();
-    toast.success(orderNumber ? `Pedido #${String(orderNumber).padStart(4, "0")} registrado. Confira e envie no WhatsApp.` : "Confira os dados e envie seu pedido pelo WhatsApp.");
+    toast.success(orderNumber ? `Pedido #${String(orderNumber).padStart(4, "0")} registrado. Confira e envie no WhatsApp.` : hasFlyerProduct ? "Pedido preparado com os itens do folheto. Confira e envie pelo WhatsApp para confirmação." : "Confira os dados e envie seu pedido pelo WhatsApp.");
   };
 
   return (
