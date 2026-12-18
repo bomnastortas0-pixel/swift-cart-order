@@ -34,7 +34,7 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
   const beverageBottleCount = getBeverageBottleCount(product.id);
   const beverageSurcharge = getBeverageSurchargePerKit(product.id, beverageChoice);
   const cashPrice = v.cash + beverageSurcharge;
-  const cardPrice = v.card + beverageSurcharge;
+  const cardPrice = v.card === null ? null : v.card + beverageSurcharge;
   const flavorDescriptions = product.flavors?.descriptions;
   const toggleFlavor = (f: string) =>
     setFlavors((prev) =>
@@ -92,7 +92,8 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
                 </span>
                 <span className="text-right">
                   <span className="font-bold text-primary">{brl(opt.cash)}</span>
-                  {opt.card !== opt.cash && (
+                  {opt.card === null && <span className="block text-[11px] text-muted-foreground">Pix / dinheiro</span>}
+                  {opt.card !== null && opt.card !== opt.cash && (
                     <span className="block text-[11px] text-muted-foreground">
                       cartão {brl(opt.card)}
                     </span>

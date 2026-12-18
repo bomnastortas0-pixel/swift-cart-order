@@ -80,7 +80,9 @@ function Carrinho() {
     if (!date || date < minDate) setDate(minDate);
   }, [minDate, date]);
 
-  const total = items.reduce((s, i) => s + (payment === "cash" ? i.cash : i.card) * i.qty, 0);
+  const hasCashOnlyItems = items.some((item) => item.card === null);
+  useEffect(() => { if (hasCashOnlyItems && payment === "card") setPayment("cash"); }, [hasCashOnlyItems, payment]);
+  const total = items.reduce((s, i) => s + (payment === "cash" ? i.cash : (i.card ?? i.cash)) * i.qty, 0);
 
   if (items.length === 0) {
     return (
@@ -163,7 +165,7 @@ function Carrinho() {
 
       <div className="space-y-3">
         {items.map((i) => {
-          const price = payment === "cash" ? i.cash : i.card;
+          const price = payment === "cash" ? i.cash : (i.card ?? i.cash);
           return (
             <div key={i.key} className="rounded-3xl border border-border bg-card p-4 shadow-soft">
               <div className="flex justify-between gap-3">
@@ -203,14 +205,15 @@ function Carrinho() {
           ] as const).map(([k, l]) => (
             <button
               key={k}
+              disabled={k === "card" && hasCashOnlyItems}
               onClick={() => setPayment(k)}
-              className={`rounded-2xl border-2 p-3 font-semibold ${payment === k ? "border-honey bg-honey-soft" : "border-border bg-card"}`}
+              className={`rounded-2xl border-2 p-3 font-semibold ${payment === k ? "border-honey bg-honey-soft" : "border-border bg-card"} ${k === "card" && hasCashOnlyItems ? "cursor-not-allowed opacity-50" : ""}`}
             >
               {l}
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">Alguns itens têm preço diferente no cartão. O sinal de 50% é combinado pelo WhatsApp.</p>
+        <p className="text-xs text-muted-foreground">{hasCashOnlyItems ? "Este pedido inclui itens com preço publicado somente para Pix/dinheiro; cartão indisponível." : "Alguns itens têm preço diferente no cartão. O sinal de 50% é combinado pelo WhatsApp."}</p>
       </section>
 
       <section className="space-y-2">

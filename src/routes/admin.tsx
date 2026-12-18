@@ -649,7 +649,7 @@ function Products() {
   const [editing, setEditing] = useState<Partial<DbProduct> | null>(null);
   return (
     <div className="space-y-4">
-      <Button onClick={() => setEditing({ category: "tortas", name: "", description: "", lead_days: 2, variants: [{ id: "1", label: "", cash: 0, card: 0 }], active: true, sort: (data?.length ?? 0) })} className="w-full rounded-2xl">
+      <Button onClick={() => setEditing({ category: "tortas", name: "", description: "", lead_days: 2, variants: [{ id: "1", label: "", cash: 0, card: null }], active: true, sort: (data?.length ?? 0) })} className="w-full rounded-2xl">
         <Plus className="h-4 w-4" /> Novo produto
       </Button>
       {CATEGORY_META.map((c) => {
@@ -748,7 +748,7 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
     const items = itemsText.split("\n").map((s) => s.trim()).filter(Boolean);
     const row = {
       category: p.category!, name: p.name.trim(), description: p.description ?? "", image_url: p.image_url ?? null,
-      lead_days: Number(p.lead_days) || 1, variants: variants.map((v) => ({ ...v, cash: Number(v.cash), card: Number(v.card) })),
+      lead_days: Number(p.lead_days) || 1, variants: variants.map((v) => ({ ...v, cash: Number(v.cash), card: v.card == null ? null : Number(v.card) })),
       flavors: opts.length
         ? {
             options: opts,
@@ -818,12 +818,12 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
                   <Input placeholder="Detalhe (opcional, ex: 10 a 20 fatias)" value={v.desc ?? ""} onChange={(e) => setVariant(i, { desc: e.target.value })} />
                   <div className="grid grid-cols-2 gap-2">
                     <label className="text-xs">Pix/Dinheiro R$<Input type="number" step="0.01" value={v.cash} onChange={(e) => setVariant(i, { cash: Number(e.target.value) })} /></label>
-                    <label className="text-xs">Cartão R$<Input type="number" step="0.01" value={v.card} onChange={(e) => setVariant(i, { card: Number(e.target.value) })} /></label>
+                    <label className="text-xs">Cartão R$ (opcional)<Input type="number" step="0.01" value={v.card ?? ""} placeholder="Não informado" onChange={(e) => setVariant(i, { card: e.target.value === "" ? null : Number(e.target.value) })} /></label>
                   </div>
                 </div>
               ))}
               {!p.builder && (
-                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setP({ ...p, variants: [...variants, { id: String(Date.now()), label: "", cash: 0, card: 0 }] })}>
+                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setP({ ...p, variants: [...variants, { id: String(Date.now()), label: "", cash: 0, card: null }] })}>
                   <Plus className="h-4 w-4" /> Adicionar opção
                 </Button>
               )}

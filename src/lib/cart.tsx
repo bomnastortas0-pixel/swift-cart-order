@@ -10,7 +10,7 @@ export type CartItem = {
   name: string;
   details: string[];
   cash: number;
-  card: number;
+  card: number | null;
   qty: number;
   leadDays: number;
 };

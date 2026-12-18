@@ -11,7 +11,7 @@ export const PHONES = [
 ];
 export const INSTAGRAM = "https://instagram.com/bomnastortas";
 
-export type Variant = { id: string; label: string; cash: number; card: number; desc?: string | undefined };
+export type Variant = { id: string; label: string; cash: number; card: number | null; desc?: string | undefined };
 export type Product = {
   id: string;
   name: string;

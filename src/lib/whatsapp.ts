@@ -19,7 +19,7 @@ export function buildMessage(opts: {
   if (opts.orderNumber !== undefined) lines.push(`*Pedido #${String(opts.orderNumber).padStart(4, "0")}*`);
   lines.push("");
   opts.items.forEach((i, idx) => {
-    const price = opts.payment === "cash" ? i.cash : i.card;
+    const price = opts.payment === "cash" ? i.cash : (i.card ?? i.cash);
     lines.push(`*${idx + 1}. ${i.qty}x ${i.name}* — ${brl(price * i.qty)}`);
     i.details.forEach((d) => lines.push(`   • ${d}`));
   });
