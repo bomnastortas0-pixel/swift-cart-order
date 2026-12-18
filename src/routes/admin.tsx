@@ -451,7 +451,13 @@ type Order = {
   desired_date: string | null; desired_time: string | null; pickup_location: string | null;
   customer_name: string | null; customer_phone: string | null; customer_landline: string | null; status: string; notes: string | null; created_at: string;
 };
-const STATUS = ["recebido", "aguardando análise", "aguardando pagamento", "confirmado", "em produção", "pronto para retirada", "retirado/concluído", "cancelado"];
+const ORDER_STATUSES = [
+  { value: "pendente", label: "Pendente" },
+  { value: "cancelado", label: "Cancelado" },
+  { value: "entregue", label: "Entregue" },
+] as const;
+const displayOrderStatus = (status: string) =>
+  status === "cancelado" ? "cancelado" : status === "entregue" || status === "retirado/concluído" ? "entregue" : "pendente";
 const adminPaymentKey = ["admin-order-payments"];
 
 function Orders() {
@@ -459,10 +465,11 @@ function Orders() {
   const { data, isLoading } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*").order("desired_date", { ascending: true }).limit(200);
+      const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(500);
       if (error) throw error;
       return data as unknown as Order[];
     },
+    refetchInterval: 15_000,
   });
   const orderIds = data?.map((order) => order.id) ?? [];
   const { data: paymentData, isError: paymentsError } = useQuery({
@@ -482,7 +489,12 @@ function Orders() {
   };
 
   if (isLoading) return <p className="text-center text-muted-foreground">Carregando…</p>;
-  if (!data?.length) return <p className="text-center text-sm text-muted-foreground">Nenhum pedido feito pelo app ainda (só aparecem pedidos de clientes logados).</p>;
+  if (!data?.length) return (
+    <section className="space-y-2 rounded-2xl border border-border bg-secondary p-4">
+      <h2 className="font-bold">Área de pedidos da administração</h2>
+      <p className="text-sm text-muted-foreground">Nenhum pedido recebido ainda. Os pedidos novos de clientes logados aparecerão aqui automaticamente.</p>
+    </section>
+  );
 
   return (
     <div className="space-y-3">
@@ -492,13 +504,14 @@ function Orders() {
             <div>
               <p className="text-xs font-bold text-primary">Pedido #{String(o.order_number).padStart(4, "0")}</p>
               <p className="font-bold">{o.customer_name || "Cliente"}</p>
+              <p className="text-xs text-muted-foreground">Recebido em {new Date(o.created_at).toLocaleString("pt-BR")}</p>
               {o.customer_landline && <p className="text-sm text-muted-foreground">Fixo: {o.customer_landline}</p>}
               {o.customer_phone && (
                 <a className="text-sm text-primary underline" href={`https://wa.me/55${o.customer_phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">Celular/WhatsApp: {o.customer_phone}</a>
               )}
             </div>
-            <select value={o.status} onChange={(e) => update(o.id, { status: e.target.value })} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-semibold capitalize">
-              {STATUS.map((s) => <option key={s} value={s}>{s}</option>)}
+            <select aria-label={`Status do pedido ${o.order_number}`} value={displayOrderStatus(o.status)} onChange={(e) => update(o.id, { status: e.target.value })} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-semibold">
+              {ORDER_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
             </select>
           </div>
           <ul className="text-sm">
