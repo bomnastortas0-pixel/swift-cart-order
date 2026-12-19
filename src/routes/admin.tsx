@@ -1241,15 +1241,28 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
   return (
     <div className="space-y-3">
       <style>{`
-        .admin-print-only { display: none; }
+        .thermal-receipt { display: none; }
         @media print {
+          @page { size: 58mm auto; margin: 0; }
+          html, body { width: 58mm !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
           body.admin-print-mode * { visibility: hidden !important; }
           body.admin-print-mode [data-admin-print-target="true"],
           body.admin-print-mode [data-admin-print-target="true"] * { visibility: visible !important; }
-          body.admin-print-mode [data-admin-print-target="true"] { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; margin: 0 !important; padding: 20px !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #111 !important; background: #fff !important; }
-          body.admin-print-mode .no-print { display: none !important; }
-          body.admin-print-mode .admin-print-only { display: block !important; }
-          @page { size: auto; margin: 12mm; }
+          body.admin-print-mode [data-admin-print-target="true"] { position: absolute !important; top: 0 !important; left: 0 !important; width: 58mm !important; max-width: 58mm !important; box-sizing: border-box !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #111 !important; background: #fff !important; }
+          body.admin-print-mode [data-admin-print-target="true"] > * { display: none !important; }
+          body.admin-print-mode [data-admin-print-target="true"] > .thermal-receipt { display: block !important; visibility: visible !important; }
+          body.admin-print-mode .thermal-receipt, body.admin-print-mode .thermal-receipt * { visibility: visible !important; }
+          .thermal-receipt { display: block !important; width: 58mm !important; box-sizing: border-box !important; padding: 4mm 5mm !important; color: #000 !important; background: #fff !important; font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important; font-size: 10px !important; line-height: 1.35 !important; overflow-wrap: anywhere !important; }
+          .thermal-receipt header { padding-bottom: 8px; margin-bottom: 8px; text-align: center; border-bottom: 1px dashed #000; }
+          .thermal-receipt h2 { margin: 0 0 4px; font-size: 13px; font-weight: 800; }
+          .thermal-receipt p { margin: 2px 0; }
+          .thermal-receipt section { padding-bottom: 7px; margin-bottom: 7px; border-bottom: 1px dashed #000; }
+          .thermal-receipt ul { padding: 0; margin: 0; list-style: none; }
+          .thermal-receipt li { padding: 5px 0; border-bottom: 1px dotted #777; }
+          .thermal-receipt .receipt-item-name { font-weight: 800; }
+          .thermal-receipt .receipt-details { margin-top: 2px; }
+          .thermal-receipt .receipt-total { padding-top: 7px; margin-top: 7px; border-top: 1px dashed #000; font-size: 12px; font-weight: 800; }
+          .thermal-receipt .receipt-footer { margin-top: 9px; text-align: center; font-size: 9px; }
         }
       `}</style>
       <section className="overflow-hidden rounded-3xl border border-sky-100 bg-gradient-to-br from-white via-sky-50 to-blue-100 p-5 shadow-sm sm:p-6">
@@ -1406,6 +1419,60 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
           data-admin-print-target={printingOrderId === o.id ? "true" : undefined}
           className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft"
         >
+          <article className="thermal-receipt" aria-label={`Cupom do pedido ${o.order_number}`}>
+            <header>
+              <h2>Bom nas Tortas</h2>
+              <p>PEDIDO #{String(o.order_number).padStart(4, "0")}</p>
+              <p>{new Date(o.created_at).toLocaleString("pt-BR")}</p>
+            </header>
+            <section>
+              <p>
+                <b>CLIENTE:</b> {o.customer_name || "Não informado"}
+              </p>
+              {o.customer_phone && (
+                <p>
+                  <b>TELEFONE:</b> {o.customer_phone}
+                </p>
+              )}
+              <p>
+                <b>RETIRADA:</b>{" "}
+                {o.desired_date
+                  ? new Date(`${o.desired_date}T12:00:00`).toLocaleDateString("pt-BR")
+                  : "A combinar"}
+                {o.desired_time ? ` às ${o.desired_time}` : ""}
+              </p>
+              <p>
+                <b>STATUS:</b>{" "}
+                {ORDER_STATUSES.find((status) => status.value === displayOrderStatus(o.status))
+                  ?.label ?? o.status}
+              </p>
+              <p>
+                <b>LOCAL:</b> {o.pickup_location || "A combinar"}
+              </p>
+            </section>
+            <ul>
+              {o.items.map((item, index) => (
+                <li key={index}>
+                  <div className="receipt-item-name">
+                    {item.qty}x {item.name}
+                  </div>
+                  {item.details.length > 0 && (
+                    <div className="receipt-details">{item.details.join(" · ")}</div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {o.notes && (
+              <p>
+                <b>OBSERVAÇÕES:</b> {o.notes}
+              </p>
+            )}
+            <p>
+              <b>PAGAMENTO:</b> {o.payment}
+            </p>
+            <p className="receipt-total">TOTAL: {brl(Number(o.total))}</p>
+            <p className="receipt-footer">Obrigado pela preferência!</p>
+          </article>
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-bold text-primary">
