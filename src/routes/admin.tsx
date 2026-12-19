@@ -17,6 +17,7 @@ import {
   Users,
   Image as ImageIcon,
   FileText,
+  Home,
   ArrowLeft,
   Search,
   LockKeyhole,
@@ -79,6 +80,7 @@ function Admin() {
     | "calendario"
     | "produção"
     | "imagens"
+    | "início"
     | "produtos"
     | "horários"
     | "conteúdo"
@@ -108,6 +110,7 @@ function Admin() {
     { id: "produção", label: "Produção", icon: Package },
     { id: "produtos", label: "Produtos", icon: Store },
     { id: "imagens", label: "Imagens", icon: ImageIcon },
+    { id: "início", label: "Página inicial", icon: Home },
     { id: "horários", label: "Horários", icon: CalendarDays },
     { id: "conteúdo", label: "Conteúdo do site", icon: FileText },
     { id: "equipe", label: "Equipe", icon: Users },
@@ -190,6 +193,8 @@ function Admin() {
                 <Production />
               ) : tab === "imagens" ? (
                 <SiteImages />
+              ) : tab === "início" ? (
+                <SiteContent homeOnly />
               ) : tab === "produtos" ? (
                 <Products />
               ) : tab === "horários" ? (
@@ -506,7 +511,7 @@ function HoursCard({
 }
 
 /* ---------------- Conteúdo do site ---------------- */
-function SiteContent() {
+function SiteContent({ homeOnly = false }: { homeOnly?: boolean }) {
   const qc = useQueryClient();
   const { data, isLoading, isError } = useQuery({
     queryKey: siteContentKey,
@@ -528,30 +533,42 @@ function SiteContent() {
       </p>
     );
 
-  const sections = [...new Set(SITE_CONTENT_FIELDS.map((field) => field.section))];
+  const visibleFields = SITE_CONTENT_FIELDS.filter((field) =>
+    homeOnly
+      ? field.section === "Página inicial" || field.section === "Categorias"
+      : field.section !== "Página inicial" && field.section !== "Categorias",
+  );
+  const sections = [...new Set(visibleFields.map((field) => field.section))];
   return (
     <div className="space-y-6">
       <div className="rounded-2xl bg-secondary p-4 text-sm">
-        <p className="font-bold">Edite o conteúdo público do site</p>
+        <p className="font-bold">
+          {homeOnly
+            ? "Edite a página inicial que os clientes veem"
+            : "Edite o conteúdo público do site"}
+        </p>
         <p className="mt-1 text-muted-foreground">
-          Textos e fotos da página inicial, categorias e informações são salvos no banco. Produtos,
-          preços e fotos de produtos continuam na aba Produtos.
+          {homeOnly
+            ? "Altere títulos, chamadas, textos e fotos da capa e das categorias. Entre com a conta ADM para publicar as mudanças; o código 1299 é somente prévia local."
+            : "Edite informações e conteúdo público do site. Produtos, preços e fotos de produtos continuam na aba Produtos."}
         </p>
       </div>
       {sections.map((section) => (
         <section key={section} className="space-y-3">
           <h2 className="text-lg font-bold">{section}</h2>
-          {SITE_CONTENT_FIELDS.filter((field) => field.section === section).map((field) => (
-            <SiteContentCard
-              key={field.key}
-              field={field}
-              row={data.find((item) => item.title === field.key)}
-              onSaved={() => qc.invalidateQueries({ queryKey: siteContentKey })}
-            />
-          ))}
+          {visibleFields
+            .filter((field) => field.section === section)
+            .map((field) => (
+              <SiteContentCard
+                key={field.key}
+                field={field}
+                row={data.find((item) => item.title === field.key)}
+                onSaved={() => qc.invalidateQueries({ queryKey: siteContentKey })}
+              />
+            ))}
         </section>
       ))}
-      <Announcements />
+      {!homeOnly && <Announcements />}
     </div>
   );
 }
@@ -1202,6 +1219,23 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
     setSavingStatusId(null);
   };
 
+  if (manualOrderOpen) {
+    return (
+      <ManualOrderForm
+        userId={userId}
+        onCancel={() => setManualOrderOpen(false)}
+        onSaved={async () => {
+          setManualOrderOpen(false);
+          if (localPreview) return;
+          await Promise.all([
+            qc.invalidateQueries({ queryKey: ["admin-orders"] }),
+            qc.invalidateQueries({ queryKey: adminPaymentKey }),
+          ]);
+        }}
+      />
+    );
+  }
+
   if (isLoading) return <p className="text-center text-muted-foreground">Carregando…</p>;
 
   return (
@@ -1232,7 +1266,8 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
             </p>
           </div>
           <Button onClick={() => setManualOrderOpen((open) => !open)} className="shrink-0">
-            <Plus className="h-4 w-4" /> {manualOrderOpen ? "Fechar formulário" : "Anotar pedido"}
+            <Plus className="h-4 w-4" />{" "}
+            {manualOrderOpen ? "Fechar pedido rápido" : "Pedido rápido"}
           </Button>
         </div>
       </section>
@@ -1258,20 +1293,6 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
           detail="Não entram na fila de produção"
         />
       </section>
-      {manualOrderOpen && (
-        <ManualOrderForm
-          userId={userId}
-          onCancel={() => setManualOrderOpen(false)}
-          onSaved={async () => {
-            setManualOrderOpen(false);
-            if (localPreview) return;
-            await Promise.all([
-              qc.invalidateQueries({ queryKey: ["admin-orders"] }),
-              qc.invalidateQueries({ queryKey: adminPaymentKey }),
-            ]);
-          }}
-        />
-      )}
       <section className="grid gap-3 rounded-3xl border border-sky-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         <label className="space-y-1 text-sm font-semibold sm:col-span-2">
           Buscar pedido
@@ -1560,10 +1581,14 @@ function AdminOrderMetric({
 }
 
 type ManualOrderLine = {
+  productId: string;
+  variantId: string;
   name: string;
   category: string;
   qty: string;
   price: string;
+  cardPrice: string;
+  flavors: string[];
   details: string;
 };
 type ManualOrderDraft = {
@@ -1574,20 +1599,12 @@ type ManualOrderDraft = {
   desiredTime: string;
   pickupLocation: string;
   payment: string;
-  total: string;
   received: string;
   receiptMethod: ReceiptMethod;
   notes: string;
   lines: ManualOrderLine[];
 };
 
-const emptyManualLine = (): ManualOrderLine => ({
-  name: "",
-  category: "tortas",
-  qty: "1",
-  price: "",
-  details: "",
-});
 const emptyManualOrder = (): ManualOrderDraft => ({
   customerName: "",
   customerPhone: "",
@@ -1596,11 +1613,10 @@ const emptyManualOrder = (): ManualOrderDraft => ({
   desiredTime: "",
   pickupLocation: "",
   payment: "Pix / Dinheiro",
-  total: "",
   received: "",
   receiptMethod: "pix",
   notes: "",
-  lines: [emptyManualLine()],
+  lines: [],
 });
 
 function parseOrderMoney(value: string) {
@@ -1611,6 +1627,8 @@ function parseOrderMoney(value: string) {
     .replace(",", ".");
   return normalized ? Number(normalized) : null;
 }
+
+const QUICK_ORDER_CATEGORIES = ["kits", "tortas", "salgados"] as const;
 
 function ManualOrderForm({
   userId,
@@ -1623,39 +1641,101 @@ function ManualOrderForm({
 }) {
   const localPreview = useAdminPreview();
   const qc = useQueryClient();
+  const { data: products, isLoading: productsLoading } = useProducts();
   const [draft, setDraft] = useState(emptyManualOrder);
+  const [category, setCategory] = useState<(typeof QUICK_ORDER_CATEGORIES)[number]>("kits");
   const [busy, setBusy] = useState(false);
-  const parsedTotal = parseOrderMoney(draft.total);
+  const subtotal = draft.lines.reduce((sum, line) => {
+    const quantity = Number(line.qty);
+    const price = parseOrderMoney(draft.payment === "Cartão" ? line.cardPrice : line.price) ?? 0;
+    return sum + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0) * price;
+  }, 0);
+  const parsedTotal = Math.round(subtotal * 100) / 100;
   const parsedReceived = parseOrderMoney(draft.received) ?? 0;
+  const categoryProducts = (products ?? []).filter(
+    (product) => product.category === category && product.active,
+  );
+
+  const addProduct = (product: DbProduct) => {
+    const variant = product.variants?.[0];
+    if (!variant) {
+      toast.error("Este produto ainda não tem opções de tamanho ou preço cadastradas.");
+      return;
+    }
+    setDraft((current) => ({
+      ...current,
+      lines: [
+        ...current.lines,
+        {
+          productId: product.slug || product.id,
+          variantId: variant.id,
+          name: product.name,
+          category: product.category,
+          qty: "1",
+          price: String(variant.cash),
+          cardPrice: String(variant.card ?? variant.cash),
+          flavors: [],
+          details: "",
+        },
+      ],
+    }));
+  };
+
+  const updateLine = (index: number, patch: Partial<ManualOrderLine>) => {
+    setDraft((current) => ({
+      ...current,
+      lines: current.lines.map((line, lineIndex) =>
+        lineIndex === index ? { ...line, ...patch } : line,
+      ),
+    }));
+  };
 
   const save = async () => {
-    const validLines = draft.lines.filter((line) => line.name.trim());
+    const validLines = draft.lines.filter((line) => line.productId && line.name.trim());
     if (draft.customerName.trim().length < 2) {
       toast.error("Informe o nome do cliente");
       return;
     }
+    if (draft.customerPhone.replace(/\D/g, "").length < 8) {
+      toast.error("Informe um telefone válido para o cliente");
+      return;
+    }
+    if (!draft.desiredDate || !draft.desiredTime) {
+      toast.error("Informe a data e o horário de retirada");
+      return;
+    }
     if (!validLines.length) {
-      toast.error("Adicione pelo menos um item ao pedido");
+      toast.error("Escolha pelo menos um kit, bolo ou salgado no catálogo");
       return;
     }
     const items = validLines.map((line) => {
-      const qty = Number(line.qty);
-      const price = parseOrderMoney(line.price) ?? 0;
+      const quantity = Number(line.qty);
+      const cashPrice = parseOrderMoney(line.price) ?? 0;
+      const cardPrice = parseOrderMoney(line.cardPrice) ?? cashPrice;
+      const price = draft.payment === "Cartão" ? cardPrice : cashPrice;
+      const product = products?.find(
+        (candidate) => (candidate.slug || candidate.id) === line.productId,
+      );
+      const variant = product?.variants?.find((candidate) => candidate.id === line.variantId);
+      const details = [
+        ...(variant?.label ? [variant.label] : []),
+        ...(line.flavors.length ? [`Sabores/recheios: ${line.flavors.join(", ")}`] : []),
+        ...line.details
+          .split(/[\n;]/)
+          .map((detail) => detail.trim())
+          .filter(Boolean),
+      ].slice(0, 20);
       return {
         key: crypto.randomUUID(),
-        productId: "manual",
-        variantId: "manual",
+        productId: line.productId,
+        variantId: line.variantId,
         category: line.category,
         name: line.name.trim().slice(0, 160),
-        qty,
-        details: line.details
-          .split(/[\n,;]/)
-          .map((detail) => detail.trim())
-          .filter(Boolean)
-          .slice(0, 20),
-        cash: price,
-        card: price,
-        leadDays: 0,
+        qty: quantity,
+        details,
+        cash: cashPrice,
+        card: cardPrice,
+        leadDays: product?.lead_days ?? 0,
       };
     });
     if (items.some((item) => !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 99)) {
@@ -1663,11 +1743,11 @@ function ManualOrderForm({
       return;
     }
     if (items.some((item) => !Number.isFinite(item.cash) || item.cash < 0)) {
-      toast.error("Confira o valor informado em cada item");
+      toast.error("Confira os preços cadastrados para os itens escolhidos");
       return;
     }
-    if (parsedTotal === null || !Number.isFinite(parsedTotal) || parsedTotal <= 0) {
-      toast.error("Informe o valor total do pedido; não estime valores ausentes");
+    if (parsedTotal <= 0) {
+      toast.error("Adicione itens com preço válido ao pedido");
       return;
     }
     if (!Number.isFinite(parsedReceived) || parsedReceived < 0 || parsedReceived > parsedTotal) {
@@ -1691,15 +1771,15 @@ function ManualOrderForm({
         id,
         order_number: orderNumber,
         items,
-        total: Math.round(parsedTotal * 100) / 100,
+        total: parsedTotal,
         payment: draft.payment,
-        desired_date: draft.desiredDate || null,
-        desired_time: draft.desiredTime || null,
+        desired_date: draft.desiredDate,
+        desired_time: draft.desiredTime,
         pickup_location: draft.pickupLocation || null,
         customer_name: draft.customerName.trim(),
-        customer_phone: draft.customerPhone || null,
-        customer_landline: draft.customerLandline || null,
-        notes: draft.notes || null,
+        customer_phone: draft.customerPhone.trim().slice(0, 30),
+        customer_landline: draft.customerLandline.trim().slice(0, 30) || null,
+        notes: draft.notes.trim() || null,
         status: "pendente",
         created_at: new Date().toISOString(),
         order_origin: "manual",
@@ -1718,7 +1798,7 @@ function ManualOrderForm({
           },
         ]);
       setBusy(false);
-      toast.success("Pedido anotado somente na prévia local; nada foi gravado.");
+      toast.success("Pedido rápido incluído somente nesta prévia local; nada foi gravado.");
       await onSaved();
       return;
     }
@@ -1728,13 +1808,13 @@ function ManualOrderForm({
         user_id: userId,
         order_origin: "manual",
         items: items as never,
-        total: Math.round(parsedTotal * 100) / 100,
+        total: parsedTotal,
         payment: draft.payment,
-        desired_date: draft.desiredDate || null,
-        desired_time: draft.desiredTime || null,
+        desired_date: draft.desiredDate,
+        desired_time: draft.desiredTime,
         pickup_location: draft.pickupLocation || null,
         customer_name: draft.customerName.trim().slice(0, 100),
-        customer_phone: draft.customerPhone.trim().slice(0, 30) || null,
+        customer_phone: draft.customerPhone.trim().slice(0, 30),
         customer_landline: draft.customerLandline.trim().slice(0, 30) || null,
         notes: draft.notes.trim().slice(0, 500) || null,
         status: "recebido",
@@ -1743,14 +1823,14 @@ function ManualOrderForm({
       .single();
     if (error || !created) {
       setBusy(false);
-      toast.error(`Não foi possível anotar o pedido: ${error?.message ?? "erro desconhecido"}`);
+      toast.error(`Não foi possível salvar o pedido: ${error?.message ?? "erro desconhecido"}`);
       return;
     }
 
     if (parsedReceived > 0) {
       const { error: paymentError } = await supabase.from("order_payments").insert({
         order_id: created.id,
-        amount: Math.round(parsedReceived * 100) / 100,
+        amount: parsedReceived,
         method: draft.receiptMethod,
         reference: "Recebimento informado ao anotar o pedido",
       });
@@ -1765,235 +1845,325 @@ function ManualOrderForm({
     }
 
     setBusy(false);
-    toast.success(`Pedido #${String(created.order_number).padStart(4, "0")} anotado`);
+    toast.success(
+      `Pedido #${String(created.order_number).padStart(4, "0")} salvo na lista de pedidos`,
+    );
     await onSaved();
   };
 
   return (
-    <section className="space-y-4 rounded-3xl border-2 border-primary/20 bg-card p-4 shadow-soft sm:p-5">
-      <div>
-        <h3 className="font-display text-lg font-bold">Anotar pedido de cliente</h3>
-        <p className="text-sm text-muted-foreground">
-          Use para encomendas recebidas fora do checkout do site. Deixe em branco o que não souber;
-          valor total é obrigatório.
-        </p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Nome do cliente *">
-          <Input
-            autoComplete="name"
-            maxLength={100}
-            value={draft.customerName}
-            onChange={(event) => setDraft({ ...draft, customerName: event.target.value })}
-          />
-        </Field>
-        <Field label="Celular / WhatsApp">
-          <Input
-            type="tel"
-            autoComplete="tel"
-            maxLength={30}
-            value={draft.customerPhone}
-            onChange={(event) => setDraft({ ...draft, customerPhone: event.target.value })}
-          />
-        </Field>
-        <Field label="Telefone fixo">
-          <Input
-            type="tel"
-            maxLength={30}
-            value={draft.customerLandline}
-            onChange={(event) => setDraft({ ...draft, customerLandline: event.target.value })}
-          />
-        </Field>
-        <Field label="Unidade de retirada">
-          <select
-            value={draft.pickupLocation}
-            onChange={(event) => setDraft({ ...draft, pickupLocation: event.target.value })}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="">Não informada / a combinar</option>
-            {LOCATIONS.map((location) => (
-              <option key={location.id} value={location.name}>
-                {location.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Data de retirada">
-          <Input
-            type="date"
-            value={draft.desiredDate}
-            onChange={(event) => setDraft({ ...draft, desiredDate: event.target.value })}
-          />
-        </Field>
-        <Field label="Horário">
-          <Input
-            type="time"
-            value={draft.desiredTime}
-            onChange={(event) => setDraft({ ...draft, desiredTime: event.target.value })}
-          />
-        </Field>
-      </div>
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h4 className="font-semibold">Itens</h4>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setDraft({ ...draft, lines: [...draft.lines, emptyManualLine()] })}
-          >
-            <Plus className="h-4 w-4" /> Adicionar item
-          </Button>
+    <section className="space-y-5 rounded-3xl border-2 border-primary/20 bg-card p-4 shadow-soft sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">
+            Central de atendimento
+          </p>
+          <h3 className="font-display text-xl font-extrabold">Pedido rápido</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Escolha produtos do catálogo, personalize e salve para aparecer na lista de pedidos.
+          </p>
         </div>
-        {draft.lines.map((line, index) => (
-          <div
-            key={index}
-            className="grid gap-2 rounded-2xl border border-border bg-background p-3 sm:grid-cols-[minmax(0,2fr)_10rem_5rem_8rem_auto]"
-          >
-            <Input
-              aria-label={`Item ${index + 1}`}
-              placeholder="Produto / item"
-              maxLength={160}
-              value={line.name}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  lines: draft.lines.map((item, i) =>
-                    i === index ? { ...item, name: event.target.value } : item,
-                  ),
-                })
-              }
-            />
-            <select
-              aria-label={`Categoria do item ${index + 1}`}
-              value={line.category}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  lines: draft.lines.map((item, i) =>
-                    i === index ? { ...item, category: event.target.value } : item,
-                  ),
-                })
-              }
-              className="h-10 rounded-md border border-input bg-background px-2 text-sm"
-            >
-              {CATEGORY_META.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-            <Input
-              aria-label={`Quantidade do item ${index + 1}`}
-              type="number"
-              min="1"
-              max="99"
-              placeholder="Qtd."
-              value={line.qty}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  lines: draft.lines.map((item, i) =>
-                    i === index ? { ...item, qty: event.target.value } : item,
-                  ),
-                })
-              }
-            />
-            <Input
-              aria-label={`Valor do item ${index + 1}`}
-              inputMode="decimal"
-              placeholder="Valor R$"
-              value={line.price}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  lines: draft.lines.map((item, i) =>
-                    i === index ? { ...item, price: event.target.value } : item,
-                  ),
-                })
-              }
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Remover item ${index + 1}`}
-              disabled={draft.lines.length === 1}
-              onClick={() =>
-                setDraft({ ...draft, lines: draft.lines.filter((_, i) => i !== index) })
-              }
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-            <Textarea
-              className="sm:col-span-4"
-              rows={2}
-              maxLength={500}
-              placeholder="Sabores, tamanho, decoração e outros detalhes"
-              value={line.details}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  lines: draft.lines.map((item, i) =>
-                    i === index ? { ...item, details: event.target.value } : item,
-                  ),
-                })
-              }
-            />
-          </div>
-        ))}
+        <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
+          Voltar aos pedidos
+        </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Forma de pagamento">
-          <select
-            value={draft.payment}
-            onChange={(event) => setDraft({ ...draft, payment: event.target.value })}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
-            {["Pix / Dinheiro", "Cartão", "Pix", "Dinheiro", "A combinar"].map((payment) => (
-              <option key={payment}>{payment}</option>
+
+      <section className="space-y-3 rounded-2xl bg-secondary/60 p-3 sm:p-4">
+        <h4 className="font-bold">Escolha uma categoria</h4>
+        <div className="flex flex-wrap gap-2">
+          {QUICK_ORDER_CATEGORIES.map((item) => (
+            <Button
+              key={item}
+              type="button"
+              size="sm"
+              variant={category === item ? "default" : "outline"}
+              onClick={() => setCategory(item)}
+            >
+              {CATEGORY_META.find((entry) => entry.id === item)?.name ?? item}
+            </Button>
+          ))}
+        </div>
+        {productsLoading ? (
+          <p className="text-sm text-muted-foreground">Carregando catálogo…</p>
+        ) : categoryProducts.length ? (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {categoryProducts.map((product) => (
+              <button
+                type="button"
+                key={product.id}
+                onClick={() => addProduct(product)}
+                className="flex min-h-20 items-center gap-3 rounded-xl border border-border bg-background p-3 text-left transition hover:border-primary hover:bg-primary/5"
+              >
+                <img
+                  src={product.image_url || categoryImage(product.category)}
+                  alt=""
+                  className="h-14 w-14 rounded-lg object-cover"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{product.name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {product.variants.length} {product.variants.length === 1 ? "opção" : "opções"} ·
+                    toque para adicionar
+                  </span>
+                </span>
+                <Plus className="h-4 w-4 shrink-0 text-primary" />
+              </button>
             ))}
-          </select>
-        </Field>
-        <Field label="Valor total do pedido (R$) *">
-          <Input
-            inputMode="decimal"
-            placeholder="Ex.: 60,00"
-            value={draft.total}
-            onChange={(event) => setDraft({ ...draft, total: event.target.value })}
-          />
-        </Field>
-        <Field label="Valor já recebido (R$)">
-          <Input
-            inputMode="decimal"
-            placeholder="0,00 se ainda não recebeu"
-            value={draft.received}
-            onChange={(event) => setDraft({ ...draft, received: event.target.value })}
-          />
-        </Field>
-        {parsedReceived > 0 && (
-          <Field label="Forma do recebimento">
+          </div>
+        ) : (
+          <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+            Não há produtos ativos nesta categoria no catálogo.
+          </p>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="font-bold">Itens do pedido</h4>
+          <span className="text-sm font-semibold">
+            {draft.lines.length} {draft.lines.length === 1 ? "item" : "itens"}
+          </span>
+        </div>
+        {!draft.lines.length && (
+          <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
+            Toque em um produto acima para começar o pedido.
+          </p>
+        )}
+        {draft.lines.map((line, index) => {
+          const product = products?.find(
+            (candidate) => (candidate.slug || candidate.id) === line.productId,
+          );
+          const variant = product?.variants?.find((candidate) => candidate.id === line.variantId);
+          const flavorOptions = product?.flavors?.options ?? [];
+          return (
+            <article
+              key={`${line.productId}-${index}`}
+              className="space-y-3 rounded-2xl border border-border bg-background p-3 sm:p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-bold">{line.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {CATEGORY_META.find((entry) => entry.id === line.category)?.name}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remover ${line.name}`}
+                  onClick={() =>
+                    setDraft((current) => ({
+                      ...current,
+                      lines: current.lines.filter((_, lineIndex) => lineIndex !== index),
+                    }))
+                  }
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_9rem]">
+                <Field label="Tamanho / opção">
+                  <select
+                    value={line.variantId}
+                    onChange={(event) => {
+                      const selected = product?.variants.find(
+                        (item) => item.id === event.target.value,
+                      );
+                      updateLine(index, {
+                        variantId: event.target.value,
+                        price: String(selected?.cash ?? 0),
+                        cardPrice: String(selected?.card ?? selected?.cash ?? 0),
+                      });
+                    }}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  >
+                    {(product?.variants ?? []).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label} · Pix/dinheiro {brl(item.cash)} · cartão{" "}
+                        {brl(item.card ?? item.cash)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Quantidade">
+                  <Input
+                    type="number"
+                    min="1"
+                    max="99"
+                    value={line.qty}
+                    onChange={(event) => updateLine(index, { qty: event.target.value })}
+                  />
+                </Field>
+                <Field label="Subtotal">
+                  <div className="flex h-10 items-center rounded-md border border-input bg-secondary px-3 text-sm font-bold">
+                    {brl(
+                      (Number(line.qty) || 0) *
+                        (parseOrderMoney(
+                          draft.payment === "Cartão" ? line.cardPrice : line.price,
+                        ) ?? 0),
+                    )}
+                  </div>
+                </Field>
+              </div>
+              {flavorOptions.length > 0 && (
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-semibold">
+                    {product?.flavors?.label ?? "Sabores / recheios"}
+                  </legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {flavorOptions.map((flavor) => (
+                      <label
+                        key={flavor}
+                        className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={line.flavors.includes(flavor)}
+                          disabled={
+                            !line.flavors.includes(flavor) &&
+                            line.flavors.length >= (product?.flavors?.max ?? flavorOptions.length)
+                          }
+                          onChange={(event) =>
+                            updateLine(index, {
+                              flavors: event.target.checked
+                                ? [...line.flavors, flavor]
+                                : line.flavors.filter((item) => item !== flavor),
+                            })
+                          }
+                        />
+                        {flavor}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              <Field label="Personalização e detalhes">
+                <Textarea
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Ex.: decoração, frase no bolo, instruções para os salgados…"
+                  value={line.details}
+                  onChange={(event) => updateLine(index, { details: event.target.value })}
+                />
+              </Field>
+            </article>
+          );
+        })}
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-border p-3 sm:p-4">
+        <h4 className="font-bold">Dados do cliente e retirada</h4>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Nome do cliente *">
+            <Input
+              autoComplete="name"
+              maxLength={100}
+              value={draft.customerName}
+              onChange={(event) => setDraft({ ...draft, customerName: event.target.value })}
+            />
+          </Field>
+          <Field label="Telefone / WhatsApp *">
+            <Input
+              type="tel"
+              autoComplete="tel"
+              maxLength={30}
+              placeholder="(21) 99999-9999"
+              value={draft.customerPhone}
+              onChange={(event) => setDraft({ ...draft, customerPhone: event.target.value })}
+            />
+          </Field>
+          <Field label="Telefone fixo (opcional)">
+            <Input
+              type="tel"
+              maxLength={30}
+              value={draft.customerLandline}
+              onChange={(event) => setDraft({ ...draft, customerLandline: event.target.value })}
+            />
+          </Field>
+          <Field label="Unidade de retirada">
             <select
-              value={draft.receiptMethod}
-              onChange={(event) =>
-                setDraft({ ...draft, receiptMethod: event.target.value as ReceiptMethod })
-              }
+              value={draft.pickupLocation}
+              onChange={(event) => setDraft({ ...draft, pickupLocation: event.target.value })}
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
-              {RECEIPT_METHODS.map((method) => (
-                <option key={method.id} value={method.id}>
-                  {method.label}
+              <option value="">Não informada / a combinar</option>
+              {LOCATIONS.map((location) => (
+                <option key={location.id} value={location.name}>
+                  {location.name}
                 </option>
               ))}
             </select>
           </Field>
-        )}
-      </div>
-      <Field label="Observações gerais">
+          <Field label="Data de retirada *">
+            <Input
+              type="date"
+              min={new Date().toISOString().slice(0, 10)}
+              value={draft.desiredDate}
+              onChange={(event) => setDraft({ ...draft, desiredDate: event.target.value })}
+            />
+          </Field>
+          <Field label="Horário *">
+            <Input
+              type="time"
+              value={draft.desiredTime}
+              onChange={(event) => setDraft({ ...draft, desiredTime: event.target.value })}
+            />
+          </Field>
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl bg-secondary/60 p-3 sm:p-4">
+        <h4 className="font-bold">Pagamento</h4>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Forma de pagamento">
+            <select
+              value={draft.payment}
+              onChange={(event) => setDraft({ ...draft, payment: event.target.value })}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {["Pix / Dinheiro", "Cartão", "Pix", "Dinheiro", "A combinar"].map((payment) => (
+                <option key={payment}>{payment}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Valor já recebido (opcional)">
+            <Input
+              inputMode="decimal"
+              placeholder="0,00"
+              value={draft.received}
+              onChange={(event) => setDraft({ ...draft, received: event.target.value })}
+            />
+          </Field>
+          {parsedReceived > 0 && (
+            <Field label="Forma do recebimento">
+              <select
+                value={draft.receiptMethod}
+                onChange={(event) =>
+                  setDraft({ ...draft, receiptMethod: event.target.value as ReceiptMethod })
+                }
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                {RECEIPT_METHODS.map((method) => (
+                  <option key={method.id} value={method.id}>
+                    {method.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </div>
+        <div className="flex items-center justify-between border-t border-border pt-3 text-lg">
+          <span className="font-bold">Total do pedido</span>
+          <span className="font-extrabold text-primary">{brl(parsedTotal)}</span>
+        </div>
+      </section>
+
+      <Field label="Observações gerais (opcional)">
         <Textarea
           rows={3}
           maxLength={500}
-          placeholder="Inclua etiqueta, anotações da comanda ou informação a confirmar."
+          placeholder="Anotações adicionais para a equipe ou para o pedido."
           value={draft.notes}
           onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
         />
@@ -2002,8 +2172,8 @@ function ManualOrderForm({
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="button" disabled={busy} onClick={() => void save()}>
-          {busy ? "Salvando pedido…" : "Salvar pedido"}
+        <Button type="button" disabled={busy || productsLoading} onClick={() => void save()}>
+          {busy ? "Salvando pedido…" : "Confirmar pedido"}
         </Button>
       </div>
     </section>
