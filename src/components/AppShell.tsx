@@ -33,7 +33,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: homeItems } = useHomeItems();
   const { isAdmin } = useTeamAccess();
   const { user, loading: authLoading } = useAuth();
-  const showAdminEntry = isAdmin || import.meta.env.DEV;
   const total = items.reduce((s, i) => s + i.cash * i.qty, 0);
   const showBar = count > 0 && path !== "/carrinho";
   const now = Date.now();
@@ -83,19 +82,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
-          {showAdminEntry && (
-            <Link
-              to="/admin"
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800 transition-colors hover:bg-sky-100"
-              aria-label={isAdmin ? "Abrir Painel do ADM" : "Abrir prévia do Painel do ADM"}
-            >
-              <ShieldCheck className="h-4 w-4" />
-              <span className="hidden sm:inline">
-                {isAdmin ? "Painel do ADM" : "Prévia do ADM"}
-              </span>
-              <span className="sm:hidden">ADM</span>
-            </Link>
-          )}
+          <Link
+            to="/admin"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800 transition-colors hover:bg-sky-100"
+            aria-label={isAdmin ? "Abrir Painel do ADM" : "Abrir prévia do Painel do ADM"}
+          >
+            <ShieldCheck className="h-4 w-4" />
+            <span className="hidden sm:inline">{isAdmin ? "Painel do ADM" : "Prévia do ADM"}</span>
+            <span className="sm:hidden">ADM</span>
+          </Link>
           <Link
             to="/carrinho"
             className="relative inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-3.5 text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5"

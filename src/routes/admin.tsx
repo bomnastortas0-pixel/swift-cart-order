@@ -19,6 +19,7 @@ import {
   FileText,
   ArrowLeft,
   Search,
+  LockKeyhole,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -64,10 +65,13 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
+const ADMIN_PREVIEW_CODE = "1299";
+const ADMIN_PREVIEW_SESSION_KEY = "bnt-admin-preview-unlocked";
+
 function Admin() {
   const { user, loading } = useAuth();
   const { isAdmin, loading: l2 } = useIsAdmin();
-  const previewMode = import.meta.env.DEV && !isAdmin;
+  const [previewUnlocked, setPreviewUnlocked] = useState(false);
   const [tab, setTab] = useState<
     | "pedidos"
     | "calendario"
@@ -79,21 +83,21 @@ function Admin() {
     | "equipe"
   >("pedidos");
 
+  useEffect(() => {
+    setPreviewUnlocked(sessionStorage.getItem(ADMIN_PREVIEW_SESSION_KEY) === "true");
+  }, []);
+
+  const previewMode = !isAdmin && previewUnlocked;
+
   if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
   if ((!user || !isAdmin) && !previewMode)
     return (
-      <div className="px-6 pt-16 text-center">
-        <h1 className="text-2xl font-bold">Área do administrador</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Entre com a conta de administrador para continuar.
-        </p>
-        <Link
-          to="/entrar"
-          className="mt-6 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
-        >
-          Entrar
-        </Link>
-      </div>
+      <AdminPreviewGate
+        onUnlock={() => {
+          sessionStorage.setItem(ADMIN_PREVIEW_SESSION_KEY, "true");
+          setPreviewUnlocked(true);
+        }}
+      />
     );
 
   const sections = [
@@ -195,6 +199,77 @@ function Admin() {
           </div>
         </main>
       </div>
+    </div>
+  );
+}
+
+function AdminPreviewGate({ onUnlock }: { onUnlock: () => void }) {
+  const [code, setCode] = useState("");
+  const [invalid, setInvalid] = useState(false);
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (code.trim() !== ADMIN_PREVIEW_CODE) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    onUnlock();
+  };
+
+  return (
+    <div className="admin-portal grid min-h-screen place-items-center bg-background px-4 py-10 text-foreground">
+      <section className="w-full max-w-md space-y-5 rounded-3xl border border-sky-100 bg-white p-6 shadow-xl sm:p-8">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-sky-100 text-sky-900">
+          <LockKeyhole className="h-7 w-7" />
+        </div>
+        <div className="text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
+            Bom nas Tortas
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold text-sky-950">
+            Prévia do Painel do ADM
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Digite o código para visualizar as áreas administrativas. Esta prévia não permite salvar
+            alterações.
+          </p>
+        </div>
+        <form onSubmit={submit} className="space-y-3">
+          <label className="block space-y-1.5 text-sm font-semibold">
+            Código de acesso
+            <Input
+              type="password"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={4}
+              value={code}
+              onChange={(event) => {
+                setCode(event.target.value.replace(/\D/g, "").slice(0, 4));
+                setInvalid(false);
+              }}
+              placeholder="••••"
+              aria-invalid={invalid}
+              aria-describedby={invalid ? "admin-preview-code-error" : undefined}
+              className="h-12 text-center text-xl tracking-[0.5em]"
+            />
+          </label>
+          {invalid && (
+            <p id="admin-preview-code-error" role="alert" className="text-sm text-destructive">
+              Código incorreto. Confira e tente novamente.
+            </p>
+          )}
+          <Button type="submit" disabled={code.length !== 4} className="h-11 w-full rounded-xl">
+            Abrir prévia
+          </Button>
+        </form>
+        <p className="rounded-xl bg-sky-50 p-3 text-xs leading-relaxed text-sky-950">
+          Para ver dados protegidos ou fazer alterações, entre com a conta administradora.
+        </p>
+        <Link to="/" className="block text-center text-sm font-semibold text-sky-800 underline">
+          Voltar ao app
+        </Link>
+      </section>
     </div>
   );
 }
