@@ -14,11 +14,17 @@ import { useProducts } from "@/lib/products";
 import { isProductAvailable } from "@/lib/product-availability";
 
 export const Route = createFileRoute("/monte-sua-torta")({
-  validateSearch: z.object({ modelo: z.enum(["simples", "color"]).optional() }),
+  validateSearch: z.object({
+    modelo: z.enum(["simples", "color"]).optional(),
+    returnTo: z.enum(["pedido-rapido", "carrinho"]).optional(),
+  }),
   head: () => ({
     meta: [
       { title: "Monte sua torta — Bom nas Tortas" },
-      { name: "description", content: "Escolha tamanho, massa, recheios, cores e frase da sua torta." },
+      {
+        name: "description",
+        content: "Escolha tamanho, massa, recheios, cores e frase da sua torta.",
+      },
       { property: "og:title", content: "Monte sua torta — Bom nas Tortas" },
       { property: "og:description", content: "Personalize sua torta modelo Simples ou Color." },
     ],
@@ -26,11 +32,23 @@ export const Route = createFileRoute("/monte-sua-torta")({
   component: Builder,
 });
 
-function Step({ n, title, children, hint }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
+function Step({
+  n,
+  title,
+  children,
+  hint,
+}: {
+  n: number;
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="space-y-3">
       <div className="flex items-center gap-3">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+          {n}
+        </span>
         <h2 className="text-lg font-bold">{title}</h2>
         {hint && <span className="ml-auto text-xs text-muted-foreground">{hint}</span>}
       </div>
@@ -54,8 +72,12 @@ function Builder() {
   const [obs, setObs] = useState("");
 
   const { data } = useProducts();
-  const builderProduct = data?.find((product) => product.builder === modelo && isProductAvailable(product));
-  const selectedVariant = builderProduct?.variants.find((variant) => variant.id === TORTA_SIZES[size]!.id) ?? builderProduct?.variants[size];
+  const builderProduct = data?.find(
+    (product) => product.builder === modelo && isProductAvailable(product),
+  );
+  const selectedVariant =
+    builderProduct?.variants.find((variant) => variant.id === TORTA_SIZES[size]!.id) ??
+    builderProduct?.variants[size];
   const priceOf = (m: "simples" | "color", i: number) => {
     const t = TORTA_SIZES[i]!;
     const p = data?.find((x) => x.builder === m && isProductAvailable(x));
@@ -70,14 +92,25 @@ function Builder() {
     set(list.includes(v) ? list.filter((x) => x !== v) : list.length < max ? [...list, v] : list);
 
   const submit = () => {
-    if (!builderProduct || !selectedVariant) { toast.error("Os preços deste produto ainda não foram carregados. Tente novamente."); return; }
-    if (recheios.length === 0) { toast.error("Escolha pelo menos 1 recheio"); return; }
-    if (modelo === "color" && cores.length === 0) { toast.error("Escolha pelo menos 1 cor"); return; }
+    if (!builderProduct || !selectedVariant) {
+      toast.error("Os preços deste produto ainda não foram carregados. Tente novamente.");
+      return;
+    }
+    if (recheios.length === 0) {
+      toast.error("Escolha pelo menos 1 recheio");
+      return;
+    }
+    if (modelo === "color" && cores.length === 0) {
+      toast.error("Escolha pelo menos 1 cor");
+      return;
+    }
     const details = [
       `Tamanho ${s.label} (${s.desc})`,
       `Massa ${massa}`,
       `Recheios: ${recheios.join(" + ")}`,
-      modelo === "simples" ? `Cobertura: ${cobertura}` : `Cores: ${cores.join(", ")}${extra ? ` (+${brl(extra)})` : ""}`,
+      modelo === "simples"
+        ? `Cobertura: ${cobertura}`
+        : `Cores: ${cores.join(", ")}${extra ? ` (+${brl(extra)})` : ""}`,
     ];
     if (frase.trim()) details.push(`Frase: "${frase.trim()}"`);
     if (obs.trim()) details.push(`Obs: ${obs.trim()}`);
@@ -93,13 +126,17 @@ function Builder() {
       leadDays: 2,
     });
     toast.success("Torta adicionada ao carrinho!");
-    navigate({ to: "/carrinho" });
+    navigate({ to: search.returnTo === "pedido-rapido" ? "/pedido-rapido" : "/carrinho" });
   };
 
   return (
     <div className="space-y-7 px-4 pb-32 pt-5">
       <div className="relative overflow-hidden rounded-3xl">
-        <img src={contentImage(copy, "builder.image", tortaImg)} alt="Torta" className="h-40 w-full object-cover" />
+        <img
+          src={contentImage(copy, "builder.image", tortaImg)}
+          alt="Torta"
+          className="h-40 w-full object-cover"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-primary/90 to-transparent" />
         <div className="absolute bottom-4 left-5 text-primary-foreground">
           <h1 className="text-3xl font-extrabold">Monte sua torta</h1>
@@ -164,7 +201,9 @@ function Builder() {
                 onClick={() => toggle(recheios, setRecheios, r.name, 2)}
                 className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all ${on ? "border-primary bg-secondary" : "border-border bg-card"}`}
               >
-                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
+                <span
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+                >
                   {on && <Check className="h-3.5 w-3.5" />}
                 </span>
                 <span>
@@ -197,7 +236,11 @@ function Builder() {
             {CORES.map((c) => {
               const idx = cores.indexOf(c.name);
               return (
-              <button key={c.name} onClick={() => toggle(cores, setCores, c.name, 2)} className="flex flex-col items-center gap-1">
+                <button
+                  key={c.name}
+                  onClick={() => toggle(cores, setCores, c.name, 2)}
+                  className="flex flex-col items-center gap-1"
+                >
                   <span
                     className={`relative h-12 w-12 rounded-full border-2 shadow-soft transition-transform ${idx >= 0 ? "scale-110 border-primary" : "border-border"}`}
                     style={{ background: c.color }}
@@ -213,12 +256,19 @@ function Builder() {
               );
             })}
           </div>
-          <p className="text-xs text-muted-foreground">1ª cor: torta · 2ª cor: acabamento. Cores escuras podem colorir a boca.</p>
+          <p className="text-xs text-muted-foreground">
+            1ª cor: torta · 2ª cor: acabamento. Cores escuras podem colorir a boca.
+          </p>
         </Step>
       )}
 
       <Step n={5} title="Frase de brinde" hint="opcional">
-        <Input placeholder='Ex: "Parabéns, Ana!"' maxLength={40} value={frase} onChange={(e) => setFrase(e.target.value)} />
+        <Input
+          placeholder='Ex: "Parabéns, Ana!"'
+          maxLength={40}
+          value={frase}
+          onChange={(e) => setFrase(e.target.value)}
+        />
       </Step>
 
       <Step n={6} title="Observações da torta" hint="opcional">

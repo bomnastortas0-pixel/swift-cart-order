@@ -12,7 +12,10 @@ export const Route = createFileRoute("/entrar")({
   head: () => ({
     meta: [
       { title: "Entrar ou criar conta — Bom nas Tortas" },
-      { name: "description", content: "Crie sua conta para salvar seus dados e acompanhar seus pedidos." },
+      {
+        name: "description",
+        content: "Crie sua conta para salvar seus dados e acompanhar seus pedidos.",
+      },
       { property: "og:title", content: "Entrar — Bom nas Tortas" },
       { property: "og:description", content: "Acesse sua conta Bom nas Tortas." },
     ],
@@ -37,14 +40,24 @@ function Entrar() {
     if (user) {
       const returnTo = sessionStorage.getItem("bnt-login-return-to");
       sessionStorage.removeItem("bnt-login-return-to");
-      navigate({ to: returnTo === "/carrinho" ? "/carrinho" : "/conta" });
+      navigate({
+        to:
+          returnTo === "/carrinho"
+            ? "/carrinho"
+            : returnTo === "/pedido-rapido"
+              ? "/pedido-rapido"
+              : "/conta",
+      });
     }
   }, [user, navigate]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const em = emailSchema.safeParse(email);
-    if (!em.success) { toast.error(em.error.issues[0]!.message); return; }
+    if (!em.success) {
+      toast.error(em.error.issues[0]!.message);
+      return;
+    }
     setBusy(true);
     try {
       if (mode === "forgot") {
@@ -56,7 +69,8 @@ function Entrar() {
         setMode("in");
       } else if (mode === "up") {
         if (name.trim().length < 2) throw new Error("Informe seu nome");
-        if (landline.trim().length < 8) throw new Error("Informe seu telefone fixo");
+        if (landline.trim() && landline.replace(/\D/g, "").length < 8)
+          throw new Error("Confira o telefone fixo ou deixe o campo vazio");
         if (phone.trim().length < 8) throw new Error("Informe seu celular ou WhatsApp");
         if (password.length < 6) throw new Error("A senha precisa ter 6+ caracteres");
         const { error } = await supabase.auth.signUp({
@@ -64,7 +78,11 @@ function Entrar() {
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { full_name: name.trim().slice(0, 100), phone: phone.trim().slice(0, 30), landline: landline.trim().slice(0, 30) },
+            data: {
+              full_name: name.trim().slice(0, 100),
+              phone: phone.trim().slice(0, 30),
+              landline: landline.trim().slice(0, 30),
+            },
           },
         });
         if (error) throw error;
@@ -83,7 +101,9 @@ function Entrar() {
   };
 
   const google = async () => {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const r = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
+    });
     if (r.error) toast.error("Não foi possível entrar com Google");
   };
 
@@ -93,7 +113,11 @@ function Entrar() {
         <p className="font-script text-3xl text-muted-foreground">Miguel</p>
         <h1 className="text-3xl font-extrabold text-primary">Bom nas Tortas</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {mode === "up" ? "Crie sua conta e peça mais rápido" : mode === "forgot" ? "Recupere sua senha" : "Que bom te ver por aqui!"}
+          {mode === "up"
+            ? "Crie sua conta e peça mais rápido"
+            : mode === "forgot"
+              ? "Recupere sua senha"
+              : "Que bom te ver por aqui!"}
         </p>
       </div>
 
@@ -114,14 +138,48 @@ function Entrar() {
       <form onSubmit={submit} className="mt-6 space-y-3">
         {mode === "up" && (
           <>
-            <Input className="h-12 rounded-2xl" placeholder="Nome completo" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
-            <Input className="h-12 rounded-2xl" placeholder="Telefone fixo" aria-label="Telefone fixo" type="tel" value={landline} maxLength={30} onChange={(e) => setLandline(e.target.value)} />
-            <Input className="h-12 rounded-2xl" placeholder="Celular / WhatsApp" aria-label="Celular / WhatsApp" type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
+            <Input
+              className="h-12 rounded-2xl"
+              placeholder="Nome completo"
+              value={name}
+              maxLength={100}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Input
+              className="h-12 rounded-2xl"
+              placeholder="Telefone fixo (opcional)"
+              aria-label="Telefone fixo opcional"
+              type="tel"
+              value={landline}
+              maxLength={30}
+              onChange={(e) => setLandline(e.target.value)}
+            />
+            <Input
+              className="h-12 rounded-2xl"
+              placeholder="Celular / WhatsApp"
+              aria-label="Celular / WhatsApp"
+              type="tel"
+              value={phone}
+              maxLength={30}
+              onChange={(e) => setPhone(e.target.value)}
+            />
           </>
         )}
-        <Input className="h-12 rounded-2xl" placeholder="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input
+          className="h-12 rounded-2xl"
+          placeholder="E-mail"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
         {mode !== "forgot" && (
-          <Input className="h-12 rounded-2xl" placeholder="Senha" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Input
+            className="h-12 rounded-2xl"
+            placeholder="Senha"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         )}
         <Button disabled={busy} className="h-12 w-full rounded-2xl text-base">
           {mode === "in" ? "Entrar" : mode === "up" ? "Criar minha conta" : "Enviar link"}
@@ -129,12 +187,18 @@ function Entrar() {
       </form>
 
       {mode === "in" && (
-        <button onClick={() => setMode("forgot")} className="mt-3 w-full text-center text-sm text-primary">
+        <button
+          onClick={() => setMode("forgot")}
+          className="mt-3 w-full text-center text-sm text-primary"
+        >
           Esqueci minha senha
         </button>
       )}
       {mode === "forgot" && (
-        <button onClick={() => setMode("in")} className="mt-3 w-full text-center text-sm text-primary">
+        <button
+          onClick={() => setMode("in")}
+          className="mt-3 w-full text-center text-sm text-primary"
+        >
           Voltar
         </button>
       )}

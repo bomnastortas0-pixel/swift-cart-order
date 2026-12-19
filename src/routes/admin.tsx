@@ -1658,7 +1658,7 @@ function QuickOrderWorkspace({ userId, onExit }: { userId: string; onExit: () =>
   const [menuUrl, setMenuUrl] = useState("");
 
   useEffect(() => {
-    setMenuUrl(new URL("/cardapio", window.location.origin).toString());
+    setMenuUrl(new URL("/pedido-rapido", window.location.origin).toString());
   }, []);
 
   useEffect(() => {

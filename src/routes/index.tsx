@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
   CalendarClock,
@@ -50,7 +52,9 @@ function Index() {
     .map(toProduct);
   const showcase = databaseShowcase.length
     ? databaseShowcase
-    : FLYER_PRODUCTS.filter((product) => product.category === "kits" && !knownProductIds.has(product.id)).slice(0, 6);
+    : FLYER_PRODUCTS.filter(
+        (product) => product.category === "kits" && !knownProductIds.has(product.id),
+      ).slice(0, 6);
   const categories = CATEGORIES.map((category) => ({
     ...category,
     name: t(`category.${category.id}.name`, category.name),
@@ -187,6 +191,8 @@ function Index() {
           </div>
         </div>
       </section>
+
+      <QuickOrderEntryCard />
 
       <section className="px-4 sm:px-6 lg:px-10">
         <div className="mx-auto max-w-7xl">
@@ -392,5 +398,50 @@ function Index() {
         </div>
       </section>
     </div>
+  );
+}
+
+function QuickOrderEntryCard() {
+  const [quickUrl, setQuickUrl] = useState("");
+
+  useEffect(() => {
+    setQuickUrl(new URL("/pedido-rapido", window.location.origin).toString());
+  }, []);
+
+  return (
+    <section aria-label="Pedido rápido" className="px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto grid max-w-7xl items-center gap-5 rounded-3xl border border-honey/60 bg-gradient-to-br from-[#fff9df] to-[#ffe9a6] p-5 shadow-soft sm:grid-cols-[1fr_auto] sm:p-7">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary/70">
+            Bom nas Tortas
+          </p>
+          <h2 className="mt-1 font-display text-2xl font-extrabold text-primary sm:text-3xl">
+            Pedido rápido
+          </h2>
+          <p className="mt-2 max-w-xl text-sm text-primary/80 sm:text-base">
+            Escolha kits, bolos e salgados, personalize seu pedido e agende a retirada.
+          </p>
+          <Link
+            to="/pedido-rapido"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 py-2.5 font-bold text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5"
+          >
+            Fazer pedido rápido <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <div className="flex items-center gap-3 rounded-2xl border border-white/80 bg-white/80 p-3">
+          <div className="rounded-xl bg-white p-2">
+            {quickUrl ? <QRCodeSVG value={quickUrl} size={116} level="H" includeMargin /> : null}
+          </div>
+          <div className="max-w-28">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-primary">
+              Código rápido
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Escaneie para abrir o pedido rápido.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

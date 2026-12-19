@@ -19,6 +19,7 @@ import { Route as EquipeRouteImport } from './routes/equipe'
 import { Route as EstoqueRouteImport } from './routes/estoque'
 import { Route as InformacoesRouteImport } from './routes/informacoes'
 import { Route as MonteSuaTortaRouteImport } from './routes/monte-sua-torta'
+import { Route as PedidoRapidoRouteImport } from './routes/pedido-rapido'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 
 const IndexRoute = IndexRouteImport.update({
@@ -71,6 +72,11 @@ const MonteSuaTortaRoute = MonteSuaTortaRouteImport.update({
   path: '/monte-sua-torta',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PedidoRapidoRoute = PedidoRapidoRouteImport.update({
+  id: '/pedido-rapido',
+  path: '/pedido-rapido',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/estoque': typeof EstoqueRoute
   '/informacoes': typeof InformacoesRoute
   '/monte-sua-torta': typeof MonteSuaTortaRoute
+  '/pedido-rapido': typeof PedidoRapidoRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesByTo {
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/estoque': typeof EstoqueRoute
   '/informacoes': typeof InformacoesRoute
   '/monte-sua-torta': typeof MonteSuaTortaRoute
+  '/pedido-rapido': typeof PedidoRapidoRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesById {
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/estoque': typeof EstoqueRoute
   '/informacoes': typeof InformacoesRoute
   '/monte-sua-torta': typeof MonteSuaTortaRoute
+  '/pedido-rapido': typeof PedidoRapidoRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRouteTypes {
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/informacoes'
     | '/monte-sua-torta'
+    | '/pedido-rapido'
     | '/reset-password'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/informacoes'
     | '/monte-sua-torta'
+    | '/pedido-rapido'
     | '/reset-password'
   id:
     | '__root__'
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/informacoes'
     | '/monte-sua-torta'
+    | '/pedido-rapido'
     | '/reset-password'
   fileRoutesById: FileRoutesById
 }
@@ -170,6 +182,7 @@ export interface RootRouteChildren {
   EstoqueRoute: typeof EstoqueRoute
   InformacoesRoute: typeof InformacoesRoute
   MonteSuaTortaRoute: typeof MonteSuaTortaRoute
+  PedidoRapidoRoute: typeof PedidoRapidoRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
@@ -245,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MonteSuaTortaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pedido-rapido': {
+      id: '/pedido-rapido'
+      path: '/pedido-rapido'
+      fullPath: '/pedido-rapido'
+      preLoaderRoute: typeof PedidoRapidoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -266,6 +286,7 @@ const rootRouteChildren: RootRouteChildren = {
   EstoqueRoute: EstoqueRoute,
   InformacoesRoute: InformacoesRoute,
   MonteSuaTortaRoute: MonteSuaTortaRoute,
+  PedidoRapidoRoute: PedidoRapidoRoute,
   ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
