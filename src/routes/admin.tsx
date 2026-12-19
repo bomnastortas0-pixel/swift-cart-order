@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { QRCodeSVG } from "qrcode.react";
 import {
   Plus,
   Trash2,
@@ -77,6 +78,7 @@ function Admin() {
   const [previewUnlocked, setPreviewUnlocked] = useState(false);
   const [tab, setTab] = useState<
     | "pedidos"
+    | "pedidos-rapidos"
     | "calendario"
     | "produção"
     | "imagens"
@@ -106,6 +108,7 @@ function Admin() {
 
   const sections = [
     { id: "pedidos", label: "Pedidos", icon: ClipboardList },
+    { id: "pedidos-rapidos", label: "Pedidos rápidos", icon: ClipboardList },
     { id: "calendario", label: "Calendário", icon: CalendarDays },
     { id: "produção", label: "Produção", icon: Package },
     { id: "produtos", label: "Produtos", icon: Store },
@@ -187,6 +190,8 @@ function Admin() {
             <div>
               {tab === "pedidos" ? (
                 <Orders userId={user?.id ?? ""} initialView="list" />
+              ) : tab === "pedidos-rapidos" ? (
+                <QuickOrderWorkspace userId={user?.id ?? ""} onExit={() => setTab("pedidos")} />
               ) : tab === "calendario" ? (
                 <Orders userId={user?.id ?? ""} initialView="calendar" />
               ) : tab === "produção" ? (
@@ -1644,6 +1649,109 @@ function AdminOrderMetric({
       <p className="mt-1 text-3xl font-extrabold tracking-tight text-sky-950">{count}</p>
       <p className="mt-1 text-[11px] text-slate-500">{detail}</p>
     </article>
+  );
+}
+
+function QuickOrderWorkspace({ userId, onExit }: { userId: string; onExit: () => void }) {
+  const localPreview = useAdminPreview();
+  const qc = useQueryClient();
+  const [menuUrl, setMenuUrl] = useState("");
+
+  useEffect(() => {
+    setMenuUrl(new URL("/cardapio", window.location.origin).toString());
+  }, []);
+
+  useEffect(() => {
+    const cleanup = () => document.body.classList.remove("quick-qr-print-mode");
+    window.addEventListener("afterprint", cleanup);
+    return () => {
+      window.removeEventListener("afterprint", cleanup);
+      cleanup();
+    };
+  }, []);
+
+  const printCode = () => {
+    if (!menuUrl) return;
+    document.body.classList.add("quick-qr-print-mode");
+    window.requestAnimationFrame(() => window.print());
+  };
+
+  const onSaved = async () => {
+    if (!localPreview) {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin-orders"] }),
+        qc.invalidateQueries({ queryKey: adminPaymentKey }),
+      ]);
+    }
+    onExit();
+  };
+
+  return (
+    <div className="space-y-6">
+      <style>{`
+        @media print {
+          @page { size: 58mm auto; margin: 0; }
+          html, body { width: 58mm !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+          body.quick-qr-print-mode * { visibility: hidden !important; }
+          body.quick-qr-print-mode .quick-order-qr-card,
+          body.quick-qr-print-mode .quick-order-qr-card * { visibility: visible !important; }
+          body.quick-qr-print-mode .quick-order-qr-card { position: absolute !important; top: 0 !important; left: 0 !important; z-index: 99999 !important; display: flex !important; width: 58mm !important; max-width: 58mm !important; box-sizing: border-box !important; gap: 1.5mm !important; padding: 3mm 4mm !important; border: 0 !important; border-radius: 0 !important; background: #fff8d9 !important; box-shadow: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+          body.quick-qr-print-mode .quick-order-qr-watermark { opacity: 0.07 !important; }
+          body.quick-qr-print-mode .quick-order-qr-card > img:not(.quick-order-qr-watermark) { max-width: 32mm !important; height: 12mm !important; }
+          body.quick-qr-print-mode .quick-order-qr-card h4 { font-size: 11px !important; line-height: 1.2 !important; }
+          body.quick-qr-print-mode .quick-order-qr-card p { font-size: 8px !important; line-height: 1.25 !important; }
+          body.quick-qr-print-mode .quick-order-qr-code-shell { padding: 1mm !important; border-radius: 1mm !important; box-shadow: none !important; }
+          body.quick-qr-print-mode .quick-qr-print-button { display: none !important; }
+        }
+      `}</style>
+      <section className="space-y-4 rounded-3xl border border-honey/50 bg-honey-soft/60 p-4 shadow-soft sm:p-6">
+        <div className="text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary/75">
+            Compartilhe o cardápio
+          </p>
+          <h3 className="mt-1 font-display text-xl font-extrabold">QR Code para seus clientes</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            O código abre o cardápio público do Bom nas Tortas; não leva ao painel ADM.
+          </p>
+        </div>
+        <article className="quick-order-qr-card relative isolate mx-auto flex w-full max-w-md flex-col items-center gap-3 overflow-hidden rounded-3xl border border-honey/60 bg-gradient-to-br from-[#fff9df] to-[#ffe9a6] p-6 text-center shadow-sm">
+          <img
+            className="quick-order-qr-watermark pointer-events-none absolute inset-0 -z-10 h-full w-full object-contain opacity-[0.07]"
+            src="/logo-bom-nas-tortas.png"
+            alt=""
+            aria-hidden="true"
+          />
+          <img
+            src="/logo-bom-nas-tortas.png"
+            alt="Bom nas Tortas"
+            className="h-16 w-auto max-w-[190px] object-contain"
+          />
+          <p className="rounded-full bg-primary px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.2em] text-primary-foreground">
+            Código rápido
+          </p>
+          <h4 className="font-display text-2xl font-extrabold text-primary">Peça pelo cardápio</h4>
+          <p className="max-w-xs text-sm text-primary/80">
+            Aponte a câmera do celular para o código e escolha seus produtos.
+          </p>
+          <div className="quick-order-qr-code-shell rounded-2xl border border-white bg-white p-3 shadow-sm">
+            {menuUrl ? (
+              <QRCodeSVG value={menuUrl} size={172} level="H" includeMargin />
+            ) : (
+              <div className="grid h-[172px] w-[172px] place-items-center text-xs text-muted-foreground">
+                Preparando QR Code…
+              </div>
+            )}
+          </div>
+          <p className="text-xs font-semibold text-primary">Escaneie para acessar o cardápio</p>
+        </article>
+        <div className="quick-qr-print-button no-print flex justify-center">
+          <Button onClick={printCode} disabled={!menuUrl}>
+            <Printer className="h-4 w-4" /> Imprimir código rápido
+          </Button>
+        </div>
+      </section>
+      <ManualOrderForm userId={userId} onCancel={onExit} onSaved={onSaved} />
+    </div>
   );
 }
 
