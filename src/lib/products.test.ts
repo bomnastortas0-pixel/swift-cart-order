@@ -49,4 +49,17 @@ describe("recheios dos Kits Festa", () => {
     expect(product.flavors?.options).toEqual(KIT_FESTA_RECHEIOS.map(({ name }) => name));
     expect(product.flavors?.max).toBe(2);
   });
+
+  it("completa os recheios padrão quando a configuração salva está incompleta", () => {
+    const product = toProduct(
+      makeProduct({
+        flavors: { options: ["Brigadeiro", "Sabor especial"], max: 2, label: "Escolha 2 recheios" },
+      }),
+    );
+
+    expect(product.flavors?.options).toEqual([
+      ...KIT_FESTA_RECHEIOS.map(({ name }) => name),
+      "Sabor especial",
+    ]);
+  });
 });

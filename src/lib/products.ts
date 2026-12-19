@@ -43,21 +43,19 @@ const kitFillingDescriptions = Object.fromEntries(
 export const toProduct = (p: DbProduct): LiveProduct => {
   const hasCakeKit = p.category === "kits" && KIT_FESTA_FLAVOR_SLUGS.has(p.slug ?? "");
   const savedFlavors = p.flavors?.options.length ? p.flavors : undefined;
-  const flavors = savedFlavors
+  const flavors = hasCakeKit
     ? {
-        ...savedFlavors,
-        ...(hasCakeKit
-          ? { descriptions: { ...kitFillingDescriptions, ...savedFlavors.descriptions } }
-          : {}),
+        options: [
+          ...new Set([
+            ...KIT_FESTA_RECHEIOS.map(({ name }) => name),
+            ...(savedFlavors?.options ?? []),
+          ]),
+        ],
+        max: savedFlavors?.max ?? 2,
+        label: savedFlavors?.label ?? "Escolha até 2 recheios",
+        descriptions: { ...kitFillingDescriptions, ...savedFlavors?.descriptions },
       }
-    : hasCakeKit
-      ? {
-          options: KIT_FESTA_RECHEIOS.map(({ name }) => name),
-          max: 2,
-          label: "Escolha até 2 recheios",
-          descriptions: kitFillingDescriptions,
-        }
-      : undefined;
+    : savedFlavors;
 
   return {
     id: p.slug ?? p.id,
