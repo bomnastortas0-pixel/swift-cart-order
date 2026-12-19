@@ -462,6 +462,8 @@ const adminPaymentKey = ["admin-order-payments"];
 
 function Orders() {
   const qc = useQueryClient();
+  const [statusDrafts, setStatusDrafts] = useState<Record<string, string>>({});
+  const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
   const { data, isLoading } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: async () => {
@@ -483,9 +485,23 @@ function Orders() {
   });
   const update = async (id: string, patch: Partial<Order>) => {
     const { error } = await supabase.from("orders").update(patch as never).eq("id", id);
-    if (error) { toast.error("Não foi possível salvar"); return; }
+    if (error) { toast.error(`Não foi possível salvar: ${error.message}`); return false; }
     toast.success("Pedido atualizado");
     qc.invalidateQueries({ queryKey: ["admin-orders"] });
+    return true;
+  };
+
+  const confirmStatus = async (order: Order) => {
+    const status = statusDrafts[order.id];
+    if (!status || status === displayOrderStatus(order.status)) return;
+    setSavingStatusId(order.id);
+    const saved = await update(order.id, { status });
+    if (saved) setStatusDrafts((drafts) => {
+      const next = { ...drafts };
+      delete next[order.id];
+      return next;
+    });
+    setSavingStatusId(null);
   };
 
   if (isLoading) return <p className="text-center text-muted-foreground">Carregando…</p>;
@@ -510,9 +526,14 @@ function Orders() {
                 <a className="text-sm text-primary underline" href={`https://wa.me/55${o.customer_phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">Celular/WhatsApp: {o.customer_phone}</a>
               )}
             </div>
-            <select aria-label={`Status do pedido ${o.order_number}`} value={displayOrderStatus(o.status)} onChange={(e) => update(o.id, { status: e.target.value })} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-semibold">
-              {ORDER_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
-            </select>
+            <div className="flex shrink-0 flex-col items-stretch gap-2">
+              <select aria-label={`Status do pedido ${o.order_number}`} value={statusDrafts[o.id] ?? displayOrderStatus(o.status)} onChange={(e) => setStatusDrafts((drafts) => ({ ...drafts, [o.id]: e.target.value }))} className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-semibold">
+                {ORDER_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+              </select>
+              <Button size="sm" disabled={!statusDrafts[o.id] || statusDrafts[o.id] === displayOrderStatus(o.status) || savingStatusId === o.id} onClick={() => void confirmStatus(o)}>
+                {savingStatusId === o.id ? "Salvando…" : "Confirmar"}
+              </Button>
+            </div>
           </div>
           <ul className="text-sm">
             {o.items.map((i, idx) => <li key={idx}>{i.qty}x {i.name} <span className="text-xs text-muted-foreground">— {i.details.join(" · ")}</span></li>)}
