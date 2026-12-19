@@ -1,6 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarClock, HandCoins, MapPin, Sparkles } from "lucide-react";
-import { CATEGORIES, brl } from "@/lib/menu";
+import {
+  ArrowRight,
+  CalendarClock,
+  CakeSlice,
+  Gift,
+  HandCoins,
+  MapPin,
+  ShoppingBasket,
+  Sparkles,
+} from "lucide-react";
+import { CATEGORIES, FLYER_PRODUCTS, brl } from "@/lib/menu";
 import { useProducts, toProduct } from "@/lib/products";
 import { contentImage, contentValue, useSiteContent } from "@/lib/site-content";
 import { useHomeItems } from "@/lib/home";
@@ -32,10 +41,13 @@ function Index() {
   const { data: copy } = useSiteContent();
   const { data: homeItems } = useHomeItems();
   const t = (key: string, fallback: string) => contentValue(copy, key, fallback);
-  const showcase = (products ?? [])
+  const databaseShowcase = (products ?? [])
     .filter((product) => product.active)
     .slice(0, 6)
     .map(toProduct);
+  const showcase = databaseShowcase.length
+    ? databaseShowcase
+    : FLYER_PRODUCTS.filter((product) => product.category === "kits").slice(0, 6);
   const categories = CATEGORIES.map((category) => ({
     ...category,
     name: t(`category.${category.id}.name`, category.name),
@@ -51,23 +63,33 @@ function Index() {
       (!item.ends_at || Date.parse(item.ends_at) > now),
   );
   const heroImage = contentImage(copy, "home.hero.image", CATEGORIES[0]!.image);
+  const quickLinks = [
+    { label: "Ver cardápio", detail: "Todos os produtos", search: {}, icon: ShoppingBasket },
+    { label: "Tortas", detail: "Monte do seu jeito", search: { cat: "tortas" }, icon: CakeSlice },
+    {
+      label: "Kits festa",
+      detail: "Sua comemoração completa",
+      search: { cat: "kits" },
+      icon: Gift,
+    },
+  ];
 
   return (
-    <div className="space-y-14 pb-12 sm:space-y-16 lg:space-y-20">
-      <section className="animate-enter px-0 pt-2 sm:px-5 lg:pt-6">
-        <div className="relative isolate min-h-[31rem] overflow-hidden sm:rounded-[2rem] lg:min-h-[38rem]">
+    <div className="space-y-12 pb-12 sm:space-y-14 lg:space-y-16">
+      <section className="animate-enter px-0 pt-2 sm:px-5 lg:pt-5">
+        <div className="relative isolate min-h-[29rem] overflow-hidden sm:rounded-[2rem] lg:min-h-[34rem]">
           <img
             src={heroImage}
             alt=""
             width={1600}
             height={900}
             fetchPriority="high"
-            className="absolute inset-0 -z-20 h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.02]"
+            className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
           />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#2f2018]/95 via-[#2f2018]/65 to-[#2f2018]/10 md:bg-gradient-to-r md:from-[#2f2018]/95 md:via-[#2f2018]/65 md:to-[#2f2018]/10" />
-          <div className="flex min-h-[31rem] items-end px-6 pb-9 pt-24 sm:px-10 sm:pb-12 lg:min-h-[38rem] lg:items-center lg:px-16">
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#2f2018]/95 via-[#2f2018]/60 to-[#2f2018]/10 md:bg-gradient-to-r md:from-[#2f2018]/95 md:via-[#2f2018]/65 md:to-[#2f2018]/5" />
+          <div className="flex min-h-[29rem] items-end px-6 pb-9 pt-24 sm:px-10 sm:pb-12 lg:min-h-[34rem] lg:items-center lg:px-16">
             <div className="max-w-2xl text-background">
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-honey/50 bg-[#3c281d]/55 px-4 py-2 text-xs font-bold uppercase tracking-[0.22em] text-honey-soft backdrop-blur-sm">
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-honey/50 bg-[#3c281d]/55 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-honey-soft backdrop-blur-sm">
                 <Sparkles className="h-3.5 w-3.5" />
                 {t("home.hero.badge", "Desde 2009")}
               </p>
@@ -77,13 +99,13 @@ function Index() {
                   {t("home.hero.highlight", "cada momento")}
                 </span>
               </h1>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
                 {t(
                   "home.hero.description",
                   "Monte seu pedido em minutos e envie direto pelo WhatsApp.",
                 )}
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
                   to="/cardapio"
                   className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-honey px-6 py-3 font-bold text-primary shadow-soft transition-transform hover:-translate-y-0.5 active:scale-95"
@@ -92,12 +114,12 @@ function Index() {
                 </Link>
                 <Link
                   to="/informacoes"
-                  className="inline-flex min-h-12 items-center rounded-xl border border-white/45 bg-white/10 px-6 py-3 font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                  className="inline-flex min-h-12 items-center rounded-xl border border-white/45 bg-white/10 px-5 py-3 font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
                 >
                   {t("home.hero.secondaryCta", "Conhecer a Bom nas Tortas")}
                 </Link>
               </div>
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-white/80 sm:text-sm">
+              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-white/85 sm:text-sm">
                 {LOCATIONS.map((location) => (
                   <span key={location.id} className="inline-flex items-center gap-1.5">
                     <MapPin className="h-4 w-4 text-honey" /> {location.name}
@@ -112,8 +134,104 @@ function Index() {
         </div>
       </section>
 
+      <section aria-label="Acessos rápidos" className="px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary/70">
+                Acesse aqui
+              </p>
+              <h2 className="mt-1 font-display text-xl font-bold text-foreground sm:text-2xl">
+                O que você procura?
+              </h2>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+            {quickLinks.map(({ label, detail, search, icon: Icon }) => (
+              <Link
+                key={label}
+                to="/cardapio"
+                search={search}
+                className="group flex min-h-[6.5rem] items-center gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-honey hover:shadow-lg sm:gap-4 sm:p-5"
+              >
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-honey-soft text-primary transition-colors group-hover:bg-honey">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-sm font-bold sm:text-base">{label}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground sm:text-sm">
+                    {detail}
+                  </span>
+                </span>
+                <ArrowRight className="hidden h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-1 sm:block" />
+              </Link>
+            ))}
+            <Link
+              to="/informacoes"
+              className="group flex min-h-[6.5rem] items-center gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-honey hover:shadow-lg sm:gap-4 sm:p-5"
+            >
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-honey-soft text-primary transition-colors group-hover:bg-honey">
+                <MapPin className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-sm font-bold sm:text-base">Unidades</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground sm:text-sm">
+                  Endereços e retirada
+                </span>
+              </span>
+              <ArrowRight className="hidden h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-1 sm:block" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-6 flex items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary/70">
+                {t("home.categories.eyebrow", "Explore mais")}
+              </p>
+              <h2 className="mt-1 font-script text-4xl font-bold text-primary sm:text-5xl">
+                {t("home.categories.heading", "O que vai ser hoje?")}
+              </h2>
+            </div>
+            <Link
+              to="/cardapio"
+              className="hidden items-center gap-1 text-sm font-bold text-primary sm:inline-flex"
+            >
+              {t("home.categories.allLink", "Todas as categorias")}{" "}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {categories.map((category, index) => (
+              <Link
+                key={category.id}
+                to="/cardapio"
+                search={{ cat: category.id }}
+                style={{ animationDelay: `${index * 65}ms` }}
+                className={`animate-enter group relative isolate min-h-44 overflow-hidden rounded-3xl bg-primary shadow-soft transition-transform duration-300 hover:-translate-y-1 sm:min-h-52 lg:min-h-60 ${index === 0 ? "col-span-2 row-span-2 lg:min-h-[31rem]" : ""}`}
+              >
+                <img
+                  src={category.image}
+                  alt=""
+                  loading="lazy"
+                  className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#2f2018]/90 via-[#2f2018]/20 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
+                  <h3 className="font-display text-lg font-bold sm:text-xl">{category.name}</h3>
+                  <p className="mt-0.5 text-xs text-white/85 sm:text-sm">{category.tagline}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {showcase.length > 0 && (
-        <section className="px-4 lg:px-10">
+        <section className="bg-secondary/55 px-4 py-10 sm:px-6 sm:py-12 lg:px-10">
           <div className="mx-auto max-w-7xl">
             <div className="mb-6 flex flex-col items-center text-center">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary/70">
@@ -172,7 +290,7 @@ function Index() {
             <div className="mt-6 text-center">
               <Link
                 to="/cardapio"
-                className="inline-flex items-center gap-2 rounded-full border border-primary/25 px-5 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-secondary"
+                className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-background px-5 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-honey-soft"
               >
                 {t("home.products.link", "Ver cardápio completo")}{" "}
                 <ArrowRight className="h-4 w-4" />
@@ -183,7 +301,7 @@ function Index() {
       )}
 
       {promotion && (
-        <section className="px-4 lg:px-10">
+        <section className="px-4 sm:px-6 lg:px-10">
           <div className="mx-auto max-w-7xl">
             <Link
               to="/cardapio"
@@ -211,7 +329,7 @@ function Index() {
                 )}
                 <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-honey px-4 py-2.5 text-sm font-bold text-primary">
                   {t("home.products.link", "Ver cardápio completo")}{" "}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  <ArrowRight className="h-4 w-4" />
                 </span>
               </div>
             </Link>
@@ -219,55 +337,10 @@ function Index() {
         </section>
       )}
 
-      <section className="px-4 lg:px-10">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-6 flex items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary/70">
-                {t("home.categories.eyebrow", "Explore mais")}
-              </p>
-              <h2 className="font-script text-4xl font-bold text-primary sm:text-5xl">
-                {t("home.categories.heading", "O que vai ser hoje?")}
-              </h2>
-            </div>
-            <Link
-              to="/cardapio"
-              className="hidden items-center gap-1 text-sm font-bold text-primary sm:inline-flex"
-            >
-              {t("home.categories.allLink", "Todas as categorias")}{" "}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {categories.map((category, index) => (
-              <Link
-                key={category.id}
-                to="/cardapio"
-                search={{ cat: category.id }}
-                style={{ animationDelay: `${index * 65}ms` }}
-                className={`animate-enter group relative isolate min-h-44 overflow-hidden rounded-3xl bg-primary shadow-soft transition-transform duration-300 hover:-translate-y-1 sm:min-h-52 lg:min-h-60 ${index === 0 ? "col-span-2 row-span-2 lg:min-h-[31rem]" : ""}`}
-              >
-                <img
-                  src={category.image}
-                  alt=""
-                  loading="lazy"
-                  className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#2f2018]/90 via-[#2f2018]/20 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
-                  <h3 className="font-display text-lg font-bold sm:text-xl">{category.name}</h3>
-                  <p className="mt-0.5 text-xs text-white/85 sm:text-sm">{category.tagline}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 lg:px-10">
-        <div className="mx-auto grid max-w-7xl gap-4 rounded-[2rem] border border-border bg-card p-5 shadow-soft sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-8 lg:p-10">
+      <section className="px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto grid max-w-7xl gap-5 rounded-[2rem] border border-border bg-card p-5 shadow-soft sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-8 lg:p-10">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary/70">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary/70">
               {t("home.service.eyebrow", "Com carinho, do nosso jeito")}
             </p>
             <h2 className="mt-1 font-script text-4xl font-bold text-primary sm:text-5xl">
