@@ -5,8 +5,6 @@ import {
   ShoppingBag,
   User,
   Info,
-  ClipboardList,
-  Package,
   ArrowRight,
   Instagram,
   MapPin,
@@ -33,15 +31,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { count, items, bump } = useCart();
   const { data: homeItems } = useHomeItems();
-  const { isTeamMember, isAdmin } = useTeamAccess();
+  const { isAdmin } = useTeamAccess();
   const { user, loading: authLoading } = useAuth();
-  const visibleNav = isTeamMember
-    ? [
-        ...nav,
-        { to: "/equipe" as const, label: "Produção", icon: ClipboardList },
-        { to: "/estoque" as const, label: "Estoque", icon: Package },
-      ]
-    : nav;
   const total = items.reduce((s, i) => s + i.cash * i.qty, 0);
   const showBar = count > 0 && path !== "/carrinho";
   const now = Date.now();
@@ -78,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label="Navegação principal"
             className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto md:flex lg:gap-2"
           >
-            {visibleNav.map(({ to, label, icon: Icon }) => {
+            {nav.map(({ to, label, icon: Icon }) => {
               const active = to === "/" ? path === "/" : path.startsWith(to);
               return (
                 <Link
@@ -256,7 +247,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-2xl justify-around px-2 pb-[env(safe-area-inset-bottom)]">
-          {visibleNav.map(({ to, label, icon: Icon }) => {
+          {nav.map(({ to, label, icon: Icon }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
             return (
               <Link

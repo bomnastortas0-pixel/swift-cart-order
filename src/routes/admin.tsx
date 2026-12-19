@@ -2,20 +2,45 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2, ImagePlus, Pencil, Eye, EyeOff, ShieldCheck, CalendarDays, ClipboardList, Package, Store, Users, Image as ImageIcon, FileText, ArrowLeft } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  ImagePlus,
+  Pencil,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  CalendarDays,
+  ClipboardList,
+  Package,
+  Store,
+  Users,
+  Image as ImageIcon,
+  FileText,
+  ArrowLeft,
+  Search,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useIsAdmin } from "@/lib/useIsAdmin";
-import { useProducts, productsKey, categoryImage, CATEGORY_META, type DbProduct } from "@/lib/products";
-import { LOCATIONS, TIMES, useLocationHours, hoursKey, blockedDatesKey, type LocationHours } from "@/lib/locations";
+import {
+  useProducts,
+  productsKey,
+  categoryImage,
+  CATEGORY_META,
+  type DbProduct,
+} from "@/lib/products";
+import {
+  LOCATIONS,
+  TIMES,
+  useLocationHours,
+  hoursKey,
+  blockedDatesKey,
+  type LocationHours,
+} from "@/lib/locations";
 import { SITE_CONTENT_FIELDS, siteContentId, siteContentKey } from "@/lib/site-content";
 import { homeKey } from "@/lib/home";
-import {
-  brl,
-  KIT_FESTA_FLAVOR_SLUGS,
-  KIT_FESTA_RECHEIOS,
-  type Variant,
-} from "@/lib/menu";
+import { brl, KIT_FESTA_FLAVOR_SLUGS, KIT_FESTA_RECHEIOS, type Variant } from "@/lib/menu";
 import { paymentSummary, RECEIPT_METHODS, type ReceiptMethod } from "@/lib/payment";
 import { getProductionQueue } from "@/lib/production";
 import { TeamManagement } from "@/components/admin/TeamManagement";
@@ -42,15 +67,31 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { user, loading } = useAuth();
   const { isAdmin, loading: l2 } = useIsAdmin();
-  const [tab, setTab] = useState<"pedidos" | "calendario" | "produção" | "imagens" | "produtos" | "horários" | "conteúdo" | "equipe">("pedidos");
+  const [tab, setTab] = useState<
+    | "pedidos"
+    | "calendario"
+    | "produção"
+    | "imagens"
+    | "produtos"
+    | "horários"
+    | "conteúdo"
+    | "equipe"
+  >("pedidos");
 
   if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
   if (!user || !isAdmin)
     return (
       <div className="px-6 pt-16 text-center">
         <h1 className="text-2xl font-bold">Área do administrador</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Entre com a conta de administrador para continuar.</p>
-        <Link to="/entrar" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground">Entrar</Link>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Entre com a conta de administrador para continuar.
+        </p>
+        <Link
+          to="/entrar"
+          className="mt-6 inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground"
+        >
+          Entrar
+        </Link>
       </div>
     );
 
@@ -69,16 +110,33 @@ function Admin() {
     <div className="admin-portal min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col lg:flex-row">
         <aside className="border-b border-border bg-card/90 p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
-          <Link to="/" className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-semibold text-primary hover:bg-secondary">
+          <Link
+            to="/"
+            className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-semibold text-primary hover:bg-secondary"
+          >
             <ArrowLeft className="h-4 w-4" /> Voltar ao app principal
           </Link>
           <div className="mb-5 flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary text-primary-foreground"><ShieldCheck className="h-6 w-6" /></span>
-            <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Bom nas Tortas</p><h1 className="font-display text-lg font-extrabold">Painel do ADM</h1></div>
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary text-primary-foreground">
+              <ShieldCheck className="h-6 w-6" />
+            </span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+                Bom nas Tortas
+              </p>
+              <h1 className="font-display text-lg font-extrabold">Painel do ADM</h1>
+            </div>
           </div>
-          <nav aria-label="Menu administrativo" className="flex gap-2 overflow-x-auto pb-1 lg:grid lg:overflow-visible">
+          <nav
+            aria-label="Menu administrativo"
+            className="flex gap-2 overflow-x-auto pb-1 lg:grid lg:overflow-visible"
+          >
             {sections.map(({ id, label, icon: Icon }) => (
-              <button key={id} onClick={() => setTab(id)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${tab === id ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
+              <button
+                key={id}
+                onClick={() => setTab(id)}
+                className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${tab === id ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+              >
                 <Icon className="h-4 w-4" /> {label}
               </button>
             ))}
@@ -86,10 +144,38 @@ function Admin() {
         </aside>
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <header className="mb-6 flex flex-col justify-between gap-3 rounded-3xl border border-sky-100 bg-white/80 p-5 shadow-sm sm:flex-row sm:items-center">
-            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Área exclusiva da administração</p><h2 className="mt-1 font-display text-2xl font-extrabold">{sections.find((section) => section.id === tab)?.label}</h2></div>
-            <Link to="/" className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-100 px-4 py-2.5 text-sm font-bold text-sky-900 hover:bg-sky-200"><ArrowLeft className="h-4 w-4" /> Voltar ao app principal</Link>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
+                Área exclusiva da administração
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-extrabold">
+                {sections.find((section) => section.id === tab)?.label}
+              </h2>
+            </div>
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-100 px-4 py-2.5 text-sm font-bold text-sky-900 hover:bg-sky-200"
+            >
+              <ArrowLeft className="h-4 w-4" /> Voltar ao app principal
+            </Link>
           </header>
-          {tab === "pedidos" ? <Orders userId={user.id} initialView="list" /> : tab === "calendario" ? <Orders userId={user.id} initialView="calendar" /> : tab === "produção" ? <Production /> : tab === "imagens" ? <SiteImages /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : tab === "equipe" ? <TeamManagement /> : <SiteContent />}
+          {tab === "pedidos" ? (
+            <Orders userId={user.id} initialView="list" />
+          ) : tab === "calendario" ? (
+            <Orders userId={user.id} initialView="calendar" />
+          ) : tab === "produção" ? (
+            <Production />
+          ) : tab === "imagens" ? (
+            <SiteImages />
+          ) : tab === "produtos" ? (
+            <Products />
+          ) : tab === "horários" ? (
+            <Hours />
+          ) : tab === "equipe" ? (
+            <TeamManagement />
+          ) : (
+            <SiteContent />
+          )}
         </main>
       </div>
     </div>
@@ -103,8 +189,25 @@ function Hours() {
   if (!data) return <p className="text-center text-muted-foreground">Carregando…</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Os clientes veem esses horários. Pedidos fora deles mostram o aviso "encomenda sujeita a aprovação".</p>
-      {LOCATIONS.map((l) => <HoursCard key={l.id} name={l.name} initial={data.find((h) => h.id === l.id) ?? { id: l.id, open_time: "08:00", close_time: "18:00", note: "" }} onSaved={() => qc.invalidateQueries({ queryKey: hoursKey })} />)}
+      <p className="text-sm text-muted-foreground">
+        Os clientes veem esses horários. Pedidos fora deles mostram o aviso "encomenda sujeita a
+        aprovação".
+      </p>
+      {LOCATIONS.map((l) => (
+        <HoursCard
+          key={l.id}
+          name={l.name}
+          initial={
+            data.find((h) => h.id === l.id) ?? {
+              id: l.id,
+              open_time: "08:00",
+              close_time: "18:00",
+              note: "",
+            }
+          }
+          onSaved={() => qc.invalidateQueries({ queryKey: hoursKey })}
+        />
+      ))}
       <DateBlocks />
     </div>
   );
@@ -116,16 +219,33 @@ function DateBlocks() {
   const { data, isLoading, isError } = useQuery({
     queryKey: [...blockedDatesKey, "admin"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("unit_date_blocks").select("id, unit_id, blocked_date, reason, created_at").order("blocked_date");
+      const { data, error } = await supabase
+        .from("unit_date_blocks")
+        .select("id, unit_id, blocked_date, reason, created_at")
+        .order("blocked_date");
       if (error) throw error;
       return data ?? [];
     },
   });
 
   const addBlock = async () => {
-    if (!draft.blocked_date) { toast.error("Escolha uma data"); return; }
-    const { error } = await supabase.from("unit_date_blocks").insert({ unit_id: draft.unit_id, blocked_date: draft.blocked_date, reason: draft.reason.trim() });
-    if (error) { toast.error(error.code === "23505" ? "Essa unidade já está bloqueada nessa data" : `Não foi possível bloquear a data: ${error.message}`); return; }
+    if (!draft.blocked_date) {
+      toast.error("Escolha uma data");
+      return;
+    }
+    const { error } = await supabase.from("unit_date_blocks").insert({
+      unit_id: draft.unit_id,
+      blocked_date: draft.blocked_date,
+      reason: draft.reason.trim(),
+    });
+    if (error) {
+      toast.error(
+        error.code === "23505"
+          ? "Essa unidade já está bloqueada nessa data"
+          : `Não foi possível bloquear a data: ${error.message}`,
+      );
+      return;
+    }
     toast.success("Data bloqueada para pedidos online");
     setDraft({ ...draft, blocked_date: "", reason: "" });
     await qc.invalidateQueries({ queryKey: blockedDatesKey });
@@ -134,40 +254,102 @@ function DateBlocks() {
   const removeBlock = async (id: string) => {
     if (!confirm("Remover este bloqueio de data?")) return;
     const { error } = await supabase.from("unit_date_blocks").delete().eq("id", id);
-    if (error) { toast.error("Não foi possível remover o bloqueio"); return; }
+    if (error) {
+      toast.error("Não foi possível remover o bloqueio");
+      return;
+    }
     toast.success("Bloqueio removido");
     await qc.invalidateQueries({ queryKey: blockedDatesKey });
   };
 
   return (
     <section className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft">
-      <div><h2 className="font-bold">Datas sem retirada</h2><p className="text-xs text-muted-foreground">O bloqueio vale somente para a unidade escolhida; o banco também rejeita pedido nessa data.</p></div>
-      <div className="grid grid-cols-2 gap-2">
-        <select aria-label="Unidade do bloqueio" value={draft.unit_id} onChange={(event) => setDraft({ ...draft, unit_id: event.target.value })} className="h-10 rounded-md border border-input bg-background px-2 text-sm">
-          {LOCATIONS.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
-        </select>
-        <Input type="date" value={draft.blocked_date} onChange={(event) => setDraft({ ...draft, blocked_date: event.target.value })} />
+      <div>
+        <h2 className="font-bold">Datas sem retirada</h2>
+        <p className="text-xs text-muted-foreground">
+          O bloqueio vale somente para a unidade escolhida; o banco também rejeita pedido nessa
+          data.
+        </p>
       </div>
-      <Input placeholder="Motivo interno (opcional)" maxLength={160} value={draft.reason} onChange={(event) => setDraft({ ...draft, reason: event.target.value })} />
-      <Button onClick={() => void addBlock()} className="w-full">Bloquear data</Button>
+      <div className="grid grid-cols-2 gap-2">
+        <select
+          aria-label="Unidade do bloqueio"
+          value={draft.unit_id}
+          onChange={(event) => setDraft({ ...draft, unit_id: event.target.value })}
+          className="h-10 rounded-md border border-input bg-background px-2 text-sm"
+        >
+          {LOCATIONS.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.name}
+            </option>
+          ))}
+        </select>
+        <Input
+          type="date"
+          value={draft.blocked_date}
+          onChange={(event) => setDraft({ ...draft, blocked_date: event.target.value })}
+        />
+      </div>
+      <Input
+        placeholder="Motivo interno (opcional)"
+        maxLength={160}
+        value={draft.reason}
+        onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
+      />
+      <Button onClick={() => void addBlock()} className="w-full">
+        Bloquear data
+      </Button>
       {isLoading && <p className="text-sm text-muted-foreground">Carregando bloqueios…</p>}
-      {isError && <p className="text-sm text-destructive">Não foi possível ler os bloqueios; confira a migração do calendário.</p>}
+      {isError && (
+        <p className="text-sm text-destructive">
+          Não foi possível ler os bloqueios; confira a migração do calendário.
+        </p>
+      )}
       {(data ?? []).map((block) => (
-        <div key={block.id} className="flex items-center justify-between gap-2 rounded-xl bg-secondary p-3 text-sm">
-          <span>{LOCATIONS.find((location) => location.id === block.unit_id)?.name ?? block.unit_id} · {new Date(`${block.blocked_date}T12:00:00`).toLocaleDateString("pt-BR")}{block.reason ? ` · ${block.reason}` : ""}</span>
-          <button aria-label="Remover bloqueio" onClick={() => void removeBlock(block.id)} className="p-2 text-destructive"><Trash2 className="h-4 w-4" /></button>
+        <div
+          key={block.id}
+          className="flex items-center justify-between gap-2 rounded-xl bg-secondary p-3 text-sm"
+        >
+          <span>
+            {LOCATIONS.find((location) => location.id === block.unit_id)?.name ?? block.unit_id} ·{" "}
+            {new Date(`${block.blocked_date}T12:00:00`).toLocaleDateString("pt-BR")}
+            {block.reason ? ` · ${block.reason}` : ""}
+          </span>
+          <button
+            aria-label="Remover bloqueio"
+            onClick={() => void removeBlock(block.id)}
+            className="p-2 text-destructive"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
         </div>
       ))}
     </section>
   );
 }
 
-function HoursCard({ name, initial, onSaved }: { name: string; initial: LocationHours; onSaved: () => void }) {
+function HoursCard({
+  name,
+  initial,
+  onSaved,
+}: {
+  name: string;
+  initial: LocationHours;
+  onSaved: () => void;
+}) {
   const [h, setH] = useState(initial);
   const save = async () => {
-    if (h.open_time >= h.close_time) { toast.error("A abertura precisa ser antes do fechamento"); return; }
-    const { error } = await supabase.from("location_hours").upsert({ ...h, updated_at: new Date().toISOString() });
-    if (error) { toast.error("Erro ao salvar"); return; }
+    if (h.open_time >= h.close_time) {
+      toast.error("A abertura precisa ser antes do fechamento");
+      return;
+    }
+    const { error } = await supabase
+      .from("location_hours")
+      .upsert({ ...h, updated_at: new Date().toISOString() });
+    if (error) {
+      toast.error("Erro ao salvar");
+      return;
+    }
     toast.success("Horário salvo!");
     onSaved();
   };
@@ -175,11 +357,32 @@ function HoursCard({ name, initial, onSaved }: { name: string; initial: Location
     <div className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft">
       <p className="font-bold">{name}</p>
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs">Abre às<Input type="time" value={h.open_time} onChange={(e) => setH({ ...h, open_time: e.target.value })} /></label>
-        <label className="text-xs">Fecha às<Input type="time" value={h.close_time} onChange={(e) => setH({ ...h, close_time: e.target.value })} /></label>
+        <label className="text-xs">
+          Abre às
+          <Input
+            type="time"
+            value={h.open_time}
+            onChange={(e) => setH({ ...h, open_time: e.target.value })}
+          />
+        </label>
+        <label className="text-xs">
+          Fecha às
+          <Input
+            type="time"
+            value={h.close_time}
+            onChange={(e) => setH({ ...h, close_time: e.target.value })}
+          />
+        </label>
       </div>
-      <Input placeholder="Observação (ex: fechado aos domingos)" maxLength={120} value={h.note} onChange={(e) => setH({ ...h, note: e.target.value })} />
-      <Button onClick={save} className="w-full rounded-2xl">Salvar horário</Button>
+      <Input
+        placeholder="Observação (ex: fechado aos domingos)"
+        maxLength={120}
+        value={h.note}
+        onChange={(e) => setH({ ...h, note: e.target.value })}
+      />
+      <Button onClick={save} className="w-full rounded-2xl">
+        Salvar horário
+      </Button>
     </div>
   );
 }
@@ -190,21 +393,32 @@ function SiteContent() {
   const { data, isLoading, isError } = useQuery({
     queryKey: siteContentKey,
     queryFn: async () => {
-      const { data, error } = await supabase.from("home_items").select("id, title, body, image_url, kind").eq("kind", "site_content");
+      const { data, error } = await supabase
+        .from("home_items")
+        .select("id, title, body, image_url, kind")
+        .eq("kind", "site_content");
       if (error) throw error;
       return data ?? [];
     },
   });
 
   if (isLoading) return <p className="text-center text-muted-foreground">Carregando conteúdo…</p>;
-  if (isError || !data) return <p className="text-center text-destructive">Não foi possível carregar o conteúdo. Confira a conexão com o banco.</p>;
+  if (isError || !data)
+    return (
+      <p className="text-center text-destructive">
+        Não foi possível carregar o conteúdo. Confira a conexão com o banco.
+      </p>
+    );
 
   const sections = [...new Set(SITE_CONTENT_FIELDS.map((field) => field.section))];
   return (
     <div className="space-y-6">
       <div className="rounded-2xl bg-secondary p-4 text-sm">
         <p className="font-bold">Edite o conteúdo público do site</p>
-        <p className="mt-1 text-muted-foreground">Textos e fotos da página inicial, categorias e informações são salvos no banco. Produtos, preços e fotos de produtos continuam na aba Produtos.</p>
+        <p className="mt-1 text-muted-foreground">
+          Textos e fotos da página inicial, categorias e informações são salvos no banco. Produtos,
+          preços e fotos de produtos continuam na aba Produtos.
+        </p>
       </div>
       {sections.map((section) => (
         <section key={section} className="space-y-3">
@@ -229,37 +443,65 @@ function SiteImages() {
   const { data, isLoading, isError } = useQuery({
     queryKey: siteContentKey,
     queryFn: async () => {
-      const { data, error } = await supabase.from("home_items").select("id, title, body, image_url, kind").eq("kind", "site_content");
+      const { data, error } = await supabase
+        .from("home_items")
+        .select("id, title, body, image_url, kind")
+        .eq("kind", "site_content");
       if (error) throw error;
       return data ?? [];
     },
   });
-  const imageFields = SITE_CONTENT_FIELDS.filter((field) => field.image && ["Página inicial", "Categorias"].includes(field.section));
+  const imageFields = SITE_CONTENT_FIELDS.filter(
+    (field) => field.image && ["Página inicial", "Categorias"].includes(field.section),
+  );
 
   return (
     <div className="space-y-4">
       <section className="rounded-2xl bg-secondary p-4">
         <h2 className="font-bold">Fotos da página inicial</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Troque a foto da capa e as imagens dos cards de categoria. Escolha uma foto e toque em Salvar para atualizar o site.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Troque a foto da capa e as imagens dos cards de categoria. Escolha uma foto e toque em
+          Salvar para atualizar o site.
+        </p>
       </section>
       {isLoading && <p className="text-sm text-muted-foreground">Carregando fotos salvas…</p>}
-      {isError && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">Não foi possível carregar as fotos salvas. Você ainda pode escolher uma imagem; ao salvar, o painel informará se há problema de conexão ou permissão no banco.</p>}
+      {isError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive"
+        >
+          Não foi possível carregar as fotos salvas. Você ainda pode escolher uma imagem; ao salvar,
+          o painel informará se há problema de conexão ou permissão no banco.
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {imageFields.map((field) => {
           const row = data?.find((item) => item.title === field.key);
-          return <SiteContentCard
-            key={`${field.key}:${row?.image_url ?? "default"}`}
-            field={field}
-            row={row}
-            onSaved={() => { void qc.invalidateQueries({ queryKey: siteContentKey }); }}
-          />;
+          return (
+            <SiteContentCard
+              key={`${field.key}:${row?.image_url ?? "default"}`}
+              field={field}
+              row={row}
+              onSaved={() => {
+                void qc.invalidateQueries({ queryKey: siteContentKey });
+              }}
+            />
+          );
         })}
       </div>
     </div>
   );
 }
 
-type AnnouncementDraft = { id?: string; title: string; body: string; unit_id: string; starts_at: string; ends_at: string; active: boolean };
+type AnnouncementDraft = {
+  id?: string;
+  title: string;
+  body: string;
+  unit_id: string;
+  starts_at: string;
+  ends_at: string;
+  active: boolean;
+};
 function datetimeLocalValue(value: string | null) {
   if (!value) return "";
   const date = new Date(value);
@@ -272,15 +514,25 @@ function Announcements() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["admin-announcements"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("home_items").select("id, title, body, unit_id, starts_at, ends_at, active").eq("kind", "aviso").order("created_at", { ascending: false });
+      const { data, error } = await supabase
+        .from("home_items")
+        .select("id, title, body, unit_id, starts_at, ends_at, active")
+        .eq("kind", "aviso")
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
   });
 
   const save = async () => {
-    if (!draft || (!draft.title.trim() && !draft.body.trim())) { toast.error("Informe um título ou texto para o aviso"); return; }
-    if (draft.starts_at && draft.ends_at && new Date(draft.ends_at) <= new Date(draft.starts_at)) { toast.error("O fim do aviso precisa ser posterior ao início"); return; }
+    if (!draft || (!draft.title.trim() && !draft.body.trim())) {
+      toast.error("Informe um título ou texto para o aviso");
+      return;
+    }
+    if (draft.starts_at && draft.ends_at && new Date(draft.ends_at) <= new Date(draft.starts_at)) {
+      toast.error("O fim do aviso precisa ser posterior ao início");
+      return;
+    }
     const values = {
       kind: "aviso",
       title: draft.title.trim(),
@@ -293,9 +545,15 @@ function Announcements() {
       sort: 0,
     };
     const result = draft.id
-      ? await supabase.from("home_items").update(values as never).eq("id", draft.id)
+      ? await supabase
+          .from("home_items")
+          .update(values as never)
+          .eq("id", draft.id)
       : await supabase.from("home_items").insert(values as never);
-    if (result.error) { toast.error(`Não foi possível salvar o aviso: ${result.error.message}`); return; }
+    if (result.error) {
+      toast.error(`Não foi possível salvar o aviso: ${result.error.message}`);
+      return;
+    }
     toast.success("Aviso salvo");
     setDraft(null);
     await Promise.all([
@@ -307,7 +565,10 @@ function Announcements() {
   const remove = async (id: string) => {
     if (!confirm("Excluir este aviso?")) return;
     const { error } = await supabase.from("home_items").delete().eq("id", id);
-    if (error) { toast.error("Não foi possível excluir o aviso"); return; }
+    if (error) {
+      toast.error("Não foi possível excluir o aviso");
+      return;
+    }
     toast.success("Aviso excluído");
     await Promise.all([
       qc.invalidateQueries({ queryKey: ["admin-announcements"] }),
@@ -319,38 +580,138 @@ function Announcements() {
     <section className="space-y-3 border-t border-border pt-5">
       <div>
         <h2 className="text-lg font-bold">Avisos no topo do site</h2>
-        <p className="text-sm text-muted-foreground">Agende por unidade, data e período. Avisos desativados ou fora da vigência não aparecem.</p>
+        <p className="text-sm text-muted-foreground">
+          Agende por unidade, data e período. Avisos desativados ou fora da vigência não aparecem.
+        </p>
       </div>
-      <Button onClick={() => setDraft({ title: "", body: "", unit_id: "", starts_at: "", ends_at: "", active: true })} className="w-full rounded-2xl">Novo aviso</Button>
+      <Button
+        onClick={() =>
+          setDraft({ title: "", body: "", unit_id: "", starts_at: "", ends_at: "", active: true })
+        }
+        className="w-full rounded-2xl"
+      >
+        Novo aviso
+      </Button>
       {isLoading && <p className="text-sm text-muted-foreground">Carregando avisos…</p>}
       {isError && <p className="text-sm text-destructive">Não foi possível carregar os avisos.</p>}
       {(data ?? []).map((notice) => (
-        <div key={notice.id} className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-card p-3">
+        <div
+          key={notice.id}
+          className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-card p-3"
+        >
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{notice.title || notice.body}</p>
-            {notice.title && notice.body && <p className="text-sm text-muted-foreground">{notice.body}</p>}
-            <p className="mt-1 text-xs text-muted-foreground">{notice.unit_id === "bistro" ? "Bistrô" : notice.unit_id === "padaria" ? "Padaria" : "Todas as unidades"} · {notice.active ? "Ativo" : "Inativo"}</p>
-            {(notice.starts_at || notice.ends_at) && <p className="text-xs text-muted-foreground">{notice.starts_at ? new Date(notice.starts_at).toLocaleString("pt-BR") : "Sem início"} – {notice.ends_at ? new Date(notice.ends_at).toLocaleString("pt-BR") : "Sem término"}</p>}
+            {notice.title && notice.body && (
+              <p className="text-sm text-muted-foreground">{notice.body}</p>
+            )}
+            <p className="mt-1 text-xs text-muted-foreground">
+              {notice.unit_id === "bistro"
+                ? "Bistrô"
+                : notice.unit_id === "padaria"
+                  ? "Padaria"
+                  : "Todas as unidades"}{" "}
+              · {notice.active ? "Ativo" : "Inativo"}
+            </p>
+            {(notice.starts_at || notice.ends_at) && (
+              <p className="text-xs text-muted-foreground">
+                {notice.starts_at
+                  ? new Date(notice.starts_at).toLocaleString("pt-BR")
+                  : "Sem início"}{" "}
+                –{" "}
+                {notice.ends_at ? new Date(notice.ends_at).toLocaleString("pt-BR") : "Sem término"}
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 gap-2">
-            <Button variant="outline" size="sm" onClick={() => setDraft({ id: notice.id, title: notice.title, body: notice.body, unit_id: notice.unit_id ?? "", starts_at: datetimeLocalValue(notice.starts_at), ends_at: datetimeLocalValue(notice.ends_at), active: notice.active })}>Editar</Button>
-            <button onClick={() => void remove(notice.id)} aria-label="Excluir aviso" className="p-2 text-destructive"><Trash2 className="h-4 w-4" /></button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setDraft({
+                  id: notice.id,
+                  title: notice.title,
+                  body: notice.body,
+                  unit_id: notice.unit_id ?? "",
+                  starts_at: datetimeLocalValue(notice.starts_at),
+                  ends_at: datetimeLocalValue(notice.ends_at),
+                  active: notice.active,
+                })
+              }
+            >
+              Editar
+            </Button>
+            <button
+              onClick={() => void remove(notice.id)}
+              aria-label="Excluir aviso"
+              className="p-2 text-destructive"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
           </div>
         </div>
       ))}
-      {draft && <div className="space-y-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
-        <Field label="Título"><Input maxLength={120} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></Field>
-        <Field label="Texto"><Textarea rows={3} maxLength={500} value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} /></Field>
-        <Field label="Unidade"><select value={draft.unit_id} onChange={(event) => setDraft({ ...draft, unit_id: event.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-          <option value="">Todas as unidades</option><option value="bistro">Bistrô</option><option value="padaria">Padaria</option>
-        </select></Field>
-        <div className="grid grid-cols-2 gap-2">
-          <Field label="Começa em"><Input type="datetime-local" value={draft.starts_at} onChange={(event) => setDraft({ ...draft, starts_at: event.target.value })} /></Field>
-          <Field label="Termina em"><Input type="datetime-local" value={draft.ends_at} onChange={(event) => setDraft({ ...draft, ends_at: event.target.value })} /></Field>
+      {draft && (
+        <div className="space-y-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
+          <Field label="Título">
+            <Input
+              maxLength={120}
+              value={draft.title}
+              onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+            />
+          </Field>
+          <Field label="Texto">
+            <Textarea
+              rows={3}
+              maxLength={500}
+              value={draft.body}
+              onChange={(event) => setDraft({ ...draft, body: event.target.value })}
+            />
+          </Field>
+          <Field label="Unidade">
+            <select
+              value={draft.unit_id}
+              onChange={(event) => setDraft({ ...draft, unit_id: event.target.value })}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="">Todas as unidades</option>
+              <option value="bistro">Bistrô</option>
+              <option value="padaria">Padaria</option>
+            </select>
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Começa em">
+              <Input
+                type="datetime-local"
+                value={draft.starts_at}
+                onChange={(event) => setDraft({ ...draft, starts_at: event.target.value })}
+              />
+            </Field>
+            <Field label="Termina em">
+              <Input
+                type="datetime-local"
+                value={draft.ends_at}
+                onChange={(event) => setDraft({ ...draft, ends_at: event.target.value })}
+              />
+            </Field>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={draft.active}
+              onChange={(event) => setDraft({ ...draft, active: event.target.checked })}
+            />{" "}
+            Aviso ativo
+          </label>
+          <div className="flex gap-2">
+            <Button onClick={() => void save()} className="flex-1">
+              Salvar aviso
+            </Button>
+            <Button variant="outline" onClick={() => setDraft(null)}>
+              Cancelar
+            </Button>
+          </div>
         </div>
-        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.target.checked })} /> Aviso ativo</label>
-        <div className="flex gap-2"><Button onClick={() => void save()} className="flex-1">Salvar aviso</Button><Button variant="outline" onClick={() => setDraft(null)}>Cancelar</Button></div>
-      </div>}
+      )}
     </section>
   );
 }
@@ -476,9 +837,21 @@ function SiteContentCard({
 
 /* ---------------- Pedidos ---------------- */
 type Order = {
-  id: string; order_number: number; items: { name: string; qty: number; details: string[]; productId?: string; category?: string }[]; total: number; payment: string;
-  desired_date: string | null; desired_time: string | null; pickup_location: string | null;
-  customer_name: string | null; customer_phone: string | null; customer_landline: string | null; status: string; notes: string | null; created_at: string; order_origin?: string;
+  id: string;
+  order_number: number;
+  items: { name: string; qty: number; details: string[]; productId?: string; category?: string }[];
+  total: number;
+  payment: string;
+  desired_date: string | null;
+  desired_time: string | null;
+  pickup_location: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  customer_landline: string | null;
+  status: string;
+  notes: string | null;
+  created_at: string;
+  order_origin?: string;
 };
 const ORDER_STATUSES = [
   { value: "pendente", label: "Pendente" },
@@ -486,9 +859,14 @@ const ORDER_STATUSES = [
   { value: "entregue", label: "Entregue" },
 ] as const;
 const displayOrderStatus = (status: string) =>
-  status === "cancelado" ? "cancelado" : status === "entregue" || status === "retirado/concluído" ? "entregue" : "pendente";
+  status === "cancelado"
+    ? "cancelado"
+    : status === "entregue" || status === "retirado/concluído"
+      ? "entregue"
+      : "pendente";
 const adminPaymentKey = ["admin-order-payments"];
-const toLocalDateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const toLocalDateKey = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 type ProductCategoryInfo = { category: string; items: string[] };
 
@@ -502,8 +880,10 @@ function categoriesForOrder(order: Order, productCategories: Map<string, Product
       categories.add(product.category);
       if (product.category === "kits") {
         const included = product.items.join(" ").toLocaleLowerCase("pt-BR");
-        if (/salgad|empadinh|croissant|italian|pão de queijo/.test(included)) categories.add("salgados");
-        if (/docinho|brigadeiro|beijinho|chocolate|sonho/.test(included)) categories.add("docinhos");
+        if (/salgad|empadinh|croissant|italian|pão de queijo/.test(included))
+          categories.add("salgados");
+        if (/docinho|brigadeiro|beijinho|chocolate|sonho/.test(included))
+          categories.add("docinhos");
         if (/torta/.test(included)) categories.add("tortas");
         if (/pão|paes|pães/.test(included)) categories.add("paes");
       }
@@ -519,6 +899,8 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
   const [manualOrderOpen, setManualOrderOpen] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("todas");
   const [statusFilter, setStatusFilter] = useState("todos");
+  const [originFilter, setOriginFilter] = useState("todos");
+  const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const { data: products } = useProducts();
   const { data, isLoading } = useQuery({
@@ -555,15 +937,47 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
     if (product.slug) productCategories.set(product.slug, categoryInfo);
   }
   const selectedDateKey = selectedDate ? toLocalDateKey(selectedDate) : null;
+  const normalizedSearch = search.trim().toLocaleLowerCase("pt-BR");
   const filteredOrders = (data ?? []).filter((order) => {
-    if (categoryFilter !== "todas" && !categoriesForOrder(order, productCategories).includes(categoryFilter)) return false;
+    const searchable = [
+      String(order.order_number),
+      order.customer_name,
+      order.customer_phone,
+      order.customer_landline,
+      order.notes,
+      ...order.items.map((item) => `${item.name} ${item.details.join(" ")}`),
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase("pt-BR");
+    if (normalizedSearch && !searchable.includes(normalizedSearch)) return false;
+    if (originFilter === "online" && order.order_origin === "manual") return false;
+    if (originFilter === "manual" && order.order_origin !== "manual") return false;
+    if (
+      categoryFilter !== "todas" &&
+      !categoriesForOrder(order, productCategories).includes(categoryFilter)
+    )
+      return false;
     if (statusFilter !== "todos" && displayOrderStatus(order.status) !== statusFilter) return false;
     if (selectedDateKey && order.desired_date !== selectedDateKey) return false;
     return true;
   });
-  const scheduledDates = [...new Set((data ?? []).flatMap((order) => order.desired_date ? [order.desired_date] : []))]
-    .map((date) => new Date(`${date}T12:00:00`));
-  const selectedDayOrders = selectedDateKey ? (data ?? []).filter((order) => order.desired_date === selectedDateKey) : [];
+  const scheduledDates = [
+    ...new Set((data ?? []).flatMap((order) => (order.desired_date ? [order.desired_date] : []))),
+  ].map((date) => new Date(`${date}T12:00:00`));
+  const selectedDayOrders = selectedDateKey
+    ? (data ?? []).filter((order) => order.desired_date === selectedDateKey)
+    : [];
+  const pendingOrders = (data ?? []).filter(
+    (order) => displayOrderStatus(order.status) === "pendente",
+  ).length;
+  const todayKey = toLocalDateKey(new Date());
+  const todayPickups = (data ?? []).filter(
+    (order) => order.desired_date === todayKey && displayOrderStatus(order.status) !== "cancelado",
+  ).length;
+  const canceledOrders = (data ?? []).filter(
+    (order) => displayOrderStatus(order.status) === "cancelado",
+  ).length;
   const update = async (id: string, patch: Partial<Order>) => {
     const { error } = await supabase
       .from("orders")
@@ -596,16 +1010,45 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
 
   return (
     <div className="space-y-3">
-      <section className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-secondary p-4 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="font-bold">Pedidos da administração</h2>
-          <p className="text-sm text-muted-foreground">
-            Registre pedidos recebidos por telefone, WhatsApp ou presencialmente.
-          </p>
+      <section className="overflow-hidden rounded-3xl border border-sky-100 bg-gradient-to-br from-white via-sky-50 to-blue-100 p-5 shadow-sm sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
+              Central de atendimento
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-extrabold text-sky-950">
+              Gestão de pedidos
+            </h2>
+            <p className="mt-1 text-sm text-sky-900/75">
+              Acompanhe pedidos online e anote encomendas recebidas pela equipe.
+            </p>
+          </div>
+          <Button onClick={() => setManualOrderOpen((open) => !open)} className="shrink-0">
+            <Plus className="h-4 w-4" /> {manualOrderOpen ? "Fechar formulário" : "Anotar pedido"}
+          </Button>
         </div>
-        <Button onClick={() => setManualOrderOpen((open) => !open)} className="shrink-0">
-          <Plus className="h-4 w-4" /> {manualOrderOpen ? "Fechar formulário" : "Anotar pedido"}
-        </Button>
+      </section>
+      <section aria-label="Resumo dos pedidos" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <AdminOrderMetric
+          label="Pedidos no painel"
+          count={(data ?? []).length}
+          detail="Últimos 500 carregados"
+        />
+        <AdminOrderMetric
+          label="Pendentes"
+          count={pendingOrders}
+          detail="Precisam de acompanhamento"
+        />
+        <AdminOrderMetric
+          label="Retiradas hoje"
+          count={todayPickups}
+          detail={new Date().toLocaleDateString("pt-BR")}
+        />
+        <AdminOrderMetric
+          label="Cancelados"
+          count={canceledOrders}
+          detail="Não entram na fila de produção"
+        />
       </section>
       {manualOrderOpen && (
         <ManualOrderForm
@@ -620,17 +1063,59 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
           }}
         />
       )}
-      <section className="grid gap-3 rounded-3xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2">
-        <label className="space-y-1 text-sm font-semibold">Categoria do pedido
-          <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="h-10 w-full rounded-xl border border-border bg-background px-3">
-            <option value="todas">Todas as categorias</option>
-            {CATEGORY_META.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+      <section className="grid gap-3 rounded-3xl border border-sky-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+        <label className="space-y-1 text-sm font-semibold sm:col-span-2">
+          Buscar pedido
+          <span className="relative block">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Nome, telefone, número, produto ou observação"
+              className="pl-9"
+            />
+          </span>
+        </label>
+        <label className="space-y-1 text-sm font-semibold">
+          Origem
+          <select
+            value={originFilter}
+            onChange={(event) => setOriginFilter(event.target.value)}
+            className="h-10 w-full rounded-xl border border-border bg-background px-3"
+          >
+            <option value="todos">Todas as origens</option>
+            <option value="online">Pedidos do app</option>
+            <option value="manual">Anotados pela equipe</option>
           </select>
         </label>
-        <label className="space-y-1 text-sm font-semibold">Situação
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 w-full rounded-xl border border-border bg-background px-3">
+        <label className="space-y-1 text-sm font-semibold">
+          Categoria do pedido
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            className="h-10 w-full rounded-xl border border-border bg-background px-3"
+          >
+            <option value="todas">Todas as categorias</option>
+            {CATEGORY_META.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm font-semibold">
+          Situação
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            className="h-10 w-full rounded-xl border border-border bg-background px-3"
+          >
             <option value="todos">Todos os status</option>
-            {ORDER_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+            {ORDER_STATUSES.map((status) => (
+              <option key={status.value} value={status.value}>
+                {status.label}
+              </option>
+            ))}
           </select>
         </label>
       </section>
@@ -646,21 +1131,45 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
           />
           <div className="space-y-2 rounded-2xl bg-sky-50 p-4">
             <h3 className="font-bold text-sky-950">Agenda de retiradas</h3>
-            <p className="text-sm text-sky-900/80">Os dias em azul têm pedidos agendados. Selecione uma data para ver somente os pedidos daquele dia.</p>
+            <p className="text-sm text-sky-900/80">
+              Os dias em azul têm pedidos agendados. Selecione uma data para ver somente os pedidos
+              daquele dia.
+            </p>
             {selectedDateKey ? (
-              <p className="font-semibold text-sky-950">{new Date(`${selectedDateKey}T12:00:00`).toLocaleDateString("pt-BR")} · {selectedDayOrders.length} {selectedDayOrders.length === 1 ? "pedido" : "pedidos"}</p>
-            ) : <p className="text-sm font-semibold text-sky-950">Nenhuma data selecionada · {scheduledDates.length} dias com pedidos.</p>}
-            {selectedDate && <Button variant="outline" size="sm" onClick={() => setSelectedDate(undefined)}>Limpar data</Button>}
+              <p className="font-semibold text-sky-950">
+                {new Date(`${selectedDateKey}T12:00:00`).toLocaleDateString("pt-BR")} ·{" "}
+                {selectedDayOrders.length} {selectedDayOrders.length === 1 ? "pedido" : "pedidos"}
+              </p>
+            ) : (
+              <p className="text-sm font-semibold text-sky-950">
+                Nenhuma data selecionada · {scheduledDates.length} dias com pedidos.
+              </p>
+            )}
+            {selectedDate && (
+              <Button variant="outline" size="sm" onClick={() => setSelectedDate(undefined)}>
+                Limpar data
+              </Button>
+            )}
           </div>
         </section>
       )}
-      <p className="text-xs font-semibold text-muted-foreground">{filteredOrders.length} {filteredOrders.length === 1 ? "pedido encontrado" : "pedidos encontrados"}{selectedDateKey ? ` para ${new Date(`${selectedDateKey}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}</p>
+      <p className="text-xs font-semibold text-muted-foreground">
+        {filteredOrders.length}{" "}
+        {filteredOrders.length === 1 ? "pedido encontrado" : "pedidos encontrados"}
+        {selectedDateKey
+          ? ` para ${new Date(`${selectedDateKey}T12:00:00`).toLocaleDateString("pt-BR")}`
+          : ""}
+      </p>
       {!data?.length && (
         <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
           Nenhum pedido recebido ainda. Os pedidos dos clientes aparecerão aqui automaticamente.
         </p>
       )}
-      {data?.length && filteredOrders.length === 0 && <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nenhum pedido corresponde aos filtros selecionados.</p>}
+      {data?.length && filteredOrders.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+          Nenhum pedido corresponde aos filtros selecionados.
+        </p>
+      )}
       {filteredOrders.map((o) => (
         <div
           key={o.id}
@@ -675,8 +1184,19 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
               <p className="text-xs text-muted-foreground">
                 Recebido em {new Date(o.created_at).toLocaleString("pt-BR")}
               </p>
-              {o.order_origin === "manual" && <span className="mt-1 inline-flex rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-bold text-sky-900">Anotado pela equipe</span>}
-              {categoriesForOrder(o, productCategories).map((category) => <span key={category} className="ml-1 mt-1 inline-flex rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold">{CATEGORY_META.find((item) => item.id === category)?.name ?? "Outros"}</span>)}
+              {o.order_origin === "manual" && (
+                <span className="mt-1 inline-flex rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-bold text-sky-900">
+                  Anotado pela equipe
+                </span>
+              )}
+              {categoriesForOrder(o, productCategories).map((category) => (
+                <span
+                  key={category}
+                  className="ml-1 mt-1 inline-flex rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold"
+                >
+                  {CATEGORY_META.find((item) => item.id === category)?.name ?? "Outros"}
+                </span>
+              ))}
               {o.customer_landline && (
                 <p className="text-sm text-muted-foreground">Fixo: {o.customer_landline}</p>
               )}
@@ -773,7 +1293,31 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
   );
 }
 
-type ManualOrderLine = { name: string; category: string; qty: string; price: string; details: string };
+function AdminOrderMetric({
+  label,
+  count,
+  detail,
+}: {
+  label: string;
+  count: number;
+  detail: string;
+}) {
+  return (
+    <article className="rounded-2xl border border-sky-100 bg-white p-4 shadow-sm">
+      <p className="text-xs font-semibold text-slate-500">{label}</p>
+      <p className="mt-1 text-3xl font-extrabold tracking-tight text-sky-950">{count}</p>
+      <p className="mt-1 text-[11px] text-slate-500">{detail}</p>
+    </article>
+  );
+}
+
+type ManualOrderLine = {
+  name: string;
+  category: string;
+  qty: string;
+  price: string;
+  details: string;
+};
 type ManualOrderDraft = {
   customerName: string;
   customerPhone: string;
@@ -789,7 +1333,13 @@ type ManualOrderDraft = {
   lines: ManualOrderLine[];
 };
 
-const emptyManualLine = (): ManualOrderLine => ({ name: "", category: "tortas", qty: "1", price: "", details: "" });
+const emptyManualLine = (): ManualOrderLine => ({
+  name: "",
+  category: "tortas",
+  qty: "1",
+  price: "",
+  details: "",
+});
 const emptyManualOrder = (): ManualOrderDraft => ({
   customerName: "",
   customerPhone: "",
@@ -1025,13 +1575,21 @@ function ManualOrderForm({
             <select
               aria-label={`Categoria do item ${index + 1}`}
               value={line.category}
-              onChange={(event) => setDraft({
-                ...draft,
-                lines: draft.lines.map((item, i) => i === index ? { ...item, category: event.target.value } : item),
-              })}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  lines: draft.lines.map((item, i) =>
+                    i === index ? { ...item, category: event.target.value } : item,
+                  ),
+                })
+              }
               className="h-10 rounded-md border border-input bg-background px-2 text-sm"
             >
-              {CATEGORY_META.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              {CATEGORY_META.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
             </select>
             <Input
               aria-label={`Quantidade do item ${index + 1}`}
@@ -1166,7 +1724,11 @@ function Production() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*").order("desired_date", { ascending: true }).limit(200);
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*")
+        .order("desired_date", { ascending: true })
+        .limit(200);
       if (error) throw error;
       return data as unknown as Order[];
     },
@@ -1174,51 +1736,130 @@ function Production() {
   const queue = getProductionQueue(data ?? [], unit);
 
   const updateStatus = async (order: Order, status: string) => {
-    const { error } = await supabase.from("orders").update({ status } as never).eq("id", order.id);
-    if (error) { toast.error(`Não foi possível atualizar o pedido: ${error.message}`); return; }
+    const { error } = await supabase
+      .from("orders")
+      .update({ status } as never)
+      .eq("id", order.id);
+    if (error) {
+      toast.error(`Não foi possível atualizar o pedido: ${error.message}`);
+      return;
+    }
     toast.success(`Pedido #${String(order.order_number).padStart(4, "0")} atualizado`);
     await qc.invalidateQueries({ queryKey: ["admin-orders"] });
   };
 
-  if (isLoading) return <p className="text-center text-muted-foreground">Carregando fila de produção…</p>;
-  if (isError) return <p className="text-center text-destructive">Não foi possível carregar os pedidos de produção.</p>;
+  if (isLoading)
+    return <p className="text-center text-muted-foreground">Carregando fila de produção…</p>;
+  if (isError)
+    return (
+      <p className="text-center text-destructive">
+        Não foi possível carregar os pedidos de produção.
+      </p>
+    );
 
   return (
     <section className="space-y-3">
       <div className="rounded-2xl bg-secondary p-3 text-sm">
         <h2 className="font-bold">Fila de produção</h2>
-        <p className="text-muted-foreground">Exibe somente pedidos confirmados, em produção ou prontos para retirada. A equipe deve confirmar disponibilidade antes de iniciar.</p>
+        <p className="text-muted-foreground">
+          Exibe somente pedidos confirmados, em produção ou prontos para retirada. A equipe deve
+          confirmar disponibilidade antes de iniciar.
+        </p>
       </div>
-      <label className="block text-sm font-semibold">Unidade
-        <select aria-label="Filtrar produção por unidade" value={unit} onChange={(event) => setUnit(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3">
+      <label className="block text-sm font-semibold">
+        Unidade
+        <select
+          aria-label="Filtrar produção por unidade"
+          value={unit}
+          onChange={(event) => setUnit(event.target.value)}
+          className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
+        >
           <option value="todas">Todas as unidades</option>
-          {LOCATIONS.map((location) => <option key={location.id} value={location.name}>{location.name}</option>)}
+          {LOCATIONS.map((location) => (
+            <option key={location.id} value={location.name}>
+              {location.name}
+            </option>
+          ))}
         </select>
       </label>
-      <p className="text-xs text-muted-foreground">{queue.length} {queue.length === 1 ? "pedido na fila" : "pedidos na fila"} · ordenados por data e horário de retirada</p>
-      {!queue.length && <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">Não há pedidos confirmados para produção nesta unidade.</p>}
+      <p className="text-xs text-muted-foreground">
+        {queue.length} {queue.length === 1 ? "pedido na fila" : "pedidos na fila"} · ordenados por
+        data e horário de retirada
+      </p>
+      {!queue.length && (
+        <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          Não há pedidos confirmados para produção nesta unidade.
+        </p>
+      )}
       {queue.map((order) => (
-        <article key={order.id} className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft">
+        <article
+          key={order.id}
+          className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft"
+        >
           <header className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-primary">Pedido #{String(order.order_number).padStart(4, "0")}</p>
+              <p className="text-xs font-bold text-primary">
+                Pedido #{String(order.order_number).padStart(4, "0")}
+              </p>
               <p className="font-bold">{order.customer_name || "Cliente"}</p>
-              <p className="text-xs text-muted-foreground">{order.pickup_location || "Unidade não informada"}</p>
+              <p className="text-xs text-muted-foreground">
+                {order.pickup_location || "Unidade não informada"}
+              </p>
             </div>
-            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold capitalize">{order.status}</span>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold capitalize">
+              {order.status}
+            </span>
           </header>
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-secondary p-3 text-sm">
-            <span>Retirada</span><b className="text-right">{order.desired_date ? new Date(`${order.desired_date}T12:00:00`).toLocaleDateString("pt-BR") : "Sem data"}</b>
-            <span>Horário</span><b className="text-right">{order.desired_time || "A combinar"}</b>
+            <span>Retirada</span>
+            <b className="text-right">
+              {order.desired_date
+                ? new Date(`${order.desired_date}T12:00:00`).toLocaleDateString("pt-BR")
+                : "Sem data"}
+            </b>
+            <span>Horário</span>
+            <b className="text-right">{order.desired_time || "A combinar"}</b>
           </div>
           <ul className="space-y-1 text-sm">
-            {order.items.map((item, index) => <li key={`${order.id}-${index}`}><b>{item.qty}×</b> {item.name}{item.details.length > 0 && <span className="block pl-5 text-xs text-muted-foreground">{item.details.join(" · ")}</span>}</li>)}
+            {order.items.map((item, index) => (
+              <li key={`${order.id}-${index}`}>
+                <b>{item.qty}×</b> {item.name}
+                {item.details.length > 0 && (
+                  <span className="block pl-5 text-xs text-muted-foreground">
+                    {item.details.join(" · ")}
+                  </span>
+                )}
+              </li>
+            ))}
           </ul>
-          {order.notes && <p className="rounded-xl border border-border p-3 text-xs"><b>Observações:</b> {order.notes}</p>}
-          {order.customer_phone && <a className="block text-sm text-primary underline" href={`https://wa.me/55${order.customer_phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">Contatar cliente</a>}
-          <label className="block text-sm font-semibold">Etapa da produção
-            <select aria-label={`Status do pedido ${order.order_number}`} value={order.status} onChange={(event) => void updateStatus(order, event.target.value)} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 capitalize">
-              {["confirmado", "em produção", "pronto para retirada"].map((status) => <option key={status} value={status}>{status}</option>)}
+          {order.notes && (
+            <p className="rounded-xl border border-border p-3 text-xs">
+              <b>Observações:</b> {order.notes}
+            </p>
+          )}
+          {order.customer_phone && (
+            <a
+              className="block text-sm text-primary underline"
+              href={`https://wa.me/55${order.customer_phone.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Contatar cliente
+            </a>
+          )}
+          <label className="block text-sm font-semibold">
+            Etapa da produção
+            <select
+              aria-label={`Status do pedido ${order.order_number}`}
+              value={order.status}
+              onChange={(event) => void updateStatus(order, event.target.value)}
+              className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 capitalize"
+            >
+              {["confirmado", "em produção", "pronto para retirada"].map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
             </select>
           </label>
         </article>
@@ -1227,8 +1868,27 @@ function Production() {
   );
 }
 
-type OrderPaymentEntry = { id: string; order_id: string; amount: number; method: string; reference: string; created_at: string };
-function OrderPayments({ orderId, total, entries, unavailable, onSaved }: { orderId: string; total: number; entries: OrderPaymentEntry[]; unavailable: boolean; onSaved: () => void }) {
+type OrderPaymentEntry = {
+  id: string;
+  order_id: string;
+  amount: number;
+  method: string;
+  reference: string;
+  created_at: string;
+};
+function OrderPayments({
+  orderId,
+  total,
+  entries,
+  unavailable,
+  onSaved,
+}: {
+  orderId: string;
+  total: number;
+  entries: OrderPaymentEntry[];
+  unavailable: boolean;
+  onSaved: () => void;
+}) {
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<ReceiptMethod>("pix");
   const [reference, setReference] = useState("");
@@ -1237,12 +1897,26 @@ function OrderPayments({ orderId, total, entries, unavailable, onSaved }: { orde
 
   const record = async () => {
     const value = Number(amount.replace(",", "."));
-    if (!Number.isFinite(value) || value <= 0) { toast.error("Informe um valor recebido maior que zero"); return; }
-    if (value > summary.balance) { toast.error("O valor excede o saldo pendente"); return; }
+    if (!Number.isFinite(value) || value <= 0) {
+      toast.error("Informe um valor recebido maior que zero");
+      return;
+    }
+    if (value > summary.balance) {
+      toast.error("O valor excede o saldo pendente");
+      return;
+    }
     setBusy(true);
-    const { error } = await supabase.from("order_payments").insert({ order_id: orderId, amount: Math.round(value * 100) / 100, method, reference: reference.trim().slice(0, 240) });
+    const { error } = await supabase.from("order_payments").insert({
+      order_id: orderId,
+      amount: Math.round(value * 100) / 100,
+      method,
+      reference: reference.trim().slice(0, 240),
+    });
     setBusy(false);
-    if (error) { toast.error(`Não foi possível registrar: ${error.message}`); return; }
+    if (error) {
+      toast.error(`Não foi possível registrar: ${error.message}`);
+      return;
+    }
     toast.success("Recebimento confirmado e registrado");
     setAmount("");
     setReference("");
@@ -1251,22 +1925,77 @@ function OrderPayments({ orderId, total, entries, unavailable, onSaved }: { orde
 
   return (
     <section className="space-y-2 rounded-2xl bg-secondary/60 p-3">
-      <div className="flex justify-between text-sm"><span>Recebido</span><b>{brl(summary.received)}</b></div>
-      <div className="flex justify-between text-sm"><span>Saldo pendente</span><b>{brl(summary.balance)}</b></div>
-      {unavailable && <p className="text-xs text-destructive">Ledger indisponível; aplique a migração order_payment_ledger no Supabase.</p>}
-      {entries.map((entry) => <p key={entry.id} className="text-xs text-muted-foreground">{brl(Number(entry.amount))} · {RECEIPT_METHODS.find((option) => option.id === entry.method)?.label ?? entry.method} · {new Date(entry.created_at).toLocaleString("pt-BR")}{entry.reference ? ` · ${entry.reference}` : ""}</p>)}
-      {!unavailable && summary.balance > 0 && <div className="space-y-2 border-t border-border pt-2">
-        <p className="text-xs font-semibold">Registrar recebimento após conferência manual</p>
-        <div className="grid grid-cols-[1fr_1fr] gap-2">
-          <Input aria-label="Valor recebido" type="number" min="0.01" max={summary.balance.toFixed(2)} step="0.01" placeholder="Valor R$" value={amount} onChange={(event) => setAmount(event.target.value)} />
-          <select aria-label="Forma do recebimento" value={method} onChange={(event) => setMethod(event.target.value as ReceiptMethod)} className="h-10 rounded-md border border-input bg-background px-2 text-sm">
-            {RECEIPT_METHODS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-          </select>
+      <div className="flex justify-between text-sm">
+        <span>Recebido</span>
+        <b>{brl(summary.received)}</b>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span>Saldo pendente</span>
+        <b>{brl(summary.balance)}</b>
+      </div>
+      {unavailable && (
+        <p className="text-xs text-destructive">
+          Ledger indisponível; aplique a migração order_payment_ledger no Supabase.
+        </p>
+      )}
+      {entries.map((entry) => (
+        <p key={entry.id} className="text-xs text-muted-foreground">
+          {brl(Number(entry.amount))} ·{" "}
+          {RECEIPT_METHODS.find((option) => option.id === entry.method)?.label ?? entry.method} ·{" "}
+          {new Date(entry.created_at).toLocaleString("pt-BR")}
+          {entry.reference ? ` · ${entry.reference}` : ""}
+        </p>
+      ))}
+      {!unavailable && summary.balance > 0 && (
+        <div className="space-y-2 border-t border-border pt-2">
+          <p className="text-xs font-semibold">Registrar recebimento após conferência manual</p>
+          <div className="grid grid-cols-[1fr_1fr] gap-2">
+            <Input
+              aria-label="Valor recebido"
+              type="number"
+              min="0.01"
+              max={summary.balance.toFixed(2)}
+              step="0.01"
+              placeholder="Valor R$"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+            <select
+              aria-label="Forma do recebimento"
+              value={method}
+              onChange={(event) => setMethod(event.target.value as ReceiptMethod)}
+              className="h-10 rounded-md border border-input bg-background px-2 text-sm"
+            >
+              {RECEIPT_METHODS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {method === "pix" && (
+            <p className="text-xs text-muted-foreground">
+              Confirme o crédito no banco antes de registrar o Pix.
+            </p>
+          )}
+          <Input
+            aria-label="Referência do pagamento"
+            maxLength={240}
+            placeholder="Observação/comprovante conferido (opcional)"
+            value={reference}
+            onChange={(event) => setReference(event.target.value)}
+          />
+          <Button
+            disabled={busy}
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={() => void record()}
+          >
+            {busy ? "Registrando…" : "Registrar pagamento recebido"}
+          </Button>
         </div>
-        {method === "pix" && <p className="text-xs text-muted-foreground">Confirme o crédito no banco antes de registrar o Pix.</p>}
-        <Input aria-label="Referência do pagamento" maxLength={240} placeholder="Observação/comprovante conferido (opcional)" value={reference} onChange={(event) => setReference(event.target.value)} />
-        <Button disabled={busy} variant="outline" size="sm" className="w-full" onClick={() => void record()}>{busy ? "Registrando…" : "Registrar pagamento recebido"}</Button>
-      </div>}
+      )}
     </section>
   );
 }
@@ -1277,7 +2006,21 @@ function Products() {
   const [editing, setEditing] = useState<Partial<DbProduct> | null>(null);
   return (
     <div className="space-y-4">
-      <Button onClick={() => setEditing({ category: "tortas", name: "", description: "", lead_days: 2, variants: [{ id: "1", label: "", cash: 0, card: null }], active: true, available_until: null, sort: (data?.length ?? 0) })} className="w-full rounded-2xl">
+      <Button
+        onClick={() =>
+          setEditing({
+            category: "tortas",
+            name: "",
+            description: "",
+            lead_days: 2,
+            variants: [{ id: "1", label: "", cash: 0, card: null }],
+            active: true,
+            available_until: null,
+            sort: data?.length ?? 0,
+          })
+        }
+        className="w-full rounded-2xl"
+      >
         <Plus className="h-4 w-4" /> Novo produto
       </Button>
       {CATEGORY_META.map((c) => {
@@ -1287,11 +2030,28 @@ function Products() {
           <div key={c.id} className="space-y-2">
             <h2 className="font-bold">{c.name}</h2>
             {list.map((p) => (
-              <button key={p.id} onClick={() => setEditing(p)} className={`flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-2 text-left ${p.active ? "" : "opacity-50"}`}>
-                <img src={p.image_url || categoryImage(p.category)} alt="" className="h-14 w-14 rounded-xl object-cover" />
+              <button
+                key={p.id}
+                onClick={() => setEditing(p)}
+                className={`flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-2 text-left ${p.active ? "" : "opacity-50"}`}
+              >
+                <img
+                  src={p.image_url || categoryImage(p.category)}
+                  alt=""
+                  className="h-14 w-14 rounded-xl object-cover"
+                />
                 <span className="flex-1">
                   <span className="block font-semibold">{p.name}</span>
-                  <span className="text-xs text-muted-foreground">{p.variants.length} opções {!p.active ? "· oculto" : p.available_until && !isProductAvailable(p) ? "· data de saída atingida" : p.available_until ? `· sai do ar em ${new Date(`${p.available_until}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {p.variants.length} opções{" "}
+                    {!p.active
+                      ? "· oculto"
+                      : p.available_until && !isProductAvailable(p)
+                        ? "· data de saída atingida"
+                        : p.available_until
+                          ? `· sai do ar em ${new Date(`${p.available_until}T12:00:00`).toLocaleDateString("pt-BR")}`
+                          : ""}
+                  </span>
                 </span>
                 <Pencil className="mr-2 h-4 w-4 text-muted-foreground" />
               </button>
@@ -1366,17 +2126,38 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
   const [itemsText, setItemsText] = useState((initial.items ?? []).join("\n"));
   const [busy, setBusy] = useState(false);
   const variants = (p.variants ?? []) as Variant[];
-  const setVariant = (i: number, patch: Partial<Variant>) => setP({ ...p, variants: variants.map((v, k) => (k === i ? { ...v, ...patch } : v)) });
+  const setVariant = (i: number, patch: Partial<Variant>) =>
+    setP({ ...p, variants: variants.map((v, k) => (k === i ? { ...v, ...patch } : v)) });
 
   const save = async () => {
-    if (!p.name?.trim()) { toast.error("Informe o nome"); return; }
-    if (!variants.length || variants.some((v) => !v.label.trim())) { toast.error("Preencha todas as opções"); return; }
+    if (!p.name?.trim()) {
+      toast.error("Informe o nome");
+      return;
+    }
+    if (!variants.length || variants.some((v) => !v.label.trim())) {
+      toast.error("Preencha todas as opções");
+      return;
+    }
     setBusy(true);
-    const opts = flavorsText.split(",").map((s) => s.trim()).filter(Boolean);
-    const items = itemsText.split("\n").map((s) => s.trim()).filter(Boolean);
+    const opts = flavorsText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const items = itemsText
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
     const row = {
-      category: p.category!, name: p.name.trim(), description: p.description ?? "", image_url: p.image_url ?? null,
-      lead_days: Number(p.lead_days) || 1, variants: variants.map((v) => ({ ...v, cash: Number(v.cash), card: v.card == null ? null : Number(v.card) })),
+      category: p.category!,
+      name: p.name.trim(),
+      description: p.description ?? "",
+      image_url: p.image_url ?? null,
+      lead_days: Number(p.lead_days) || 1,
+      variants: variants.map((v) => ({
+        ...v,
+        cash: Number(v.cash),
+        card: v.card == null ? null : Number(v.card),
+      })),
       flavors: opts.length
         ? {
             options: opts,
@@ -1384,13 +2165,23 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
             label: `Escolha até ${flavorMax} ${p.category === "kits" ? "recheios" : "sabores"}`,
           }
         : null,
-      items: items.length ? items : null, active: p.active ?? true, available_until: p.available_until || null, sort: p.sort ?? 0, updated_at: new Date().toISOString(),
+      items: items.length ? items : null,
+      active: p.active ?? true,
+      available_until: p.available_until || null,
+      sort: p.sort ?? 0,
+      updated_at: new Date().toISOString(),
     };
     const { error } = p.id
-      ? await supabase.from("products").update(row as never).eq("id", p.id)
+      ? await supabase
+          .from("products")
+          .update(row as never)
+          .eq("id", p.id)
       : await supabase.from("products").insert(row as never);
     setBusy(false);
-    if (error) { toast.error("Erro ao salvar: " + error.message); return; }
+    if (error) {
+      toast.error("Erro ao salvar: " + error.message);
+      return;
+    }
     toast.success("Produto salvo!");
     qc.invalidateQueries({ queryKey: productsKey });
     onClose();
@@ -1399,7 +2190,10 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
   const remove = async () => {
     if (!p.id || !confirm("Excluir este produto?")) return;
     const { error } = await supabase.from("products").delete().eq("id", p.id);
-    if (error) { toast.error("Erro ao excluir"); return; }
+    if (error) {
+      toast.error("Erro ao excluir");
+      return;
+    }
     toast.success("Produto excluído");
     qc.invalidateQueries({ queryKey: productsKey });
     onClose();
@@ -1408,31 +2202,82 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="bottom" className="max-h-[94vh] overflow-y-auto rounded-t-3xl">
-        <SheetHeader className="p-0 text-left"><SheetTitle>{p.id ? "Editar produto" : "Novo produto"}</SheetTitle></SheetHeader>
+        <SheetHeader className="p-0 text-left">
+          <SheetTitle>{p.id ? "Editar produto" : "Novo produto"}</SheetTitle>
+        </SheetHeader>
         <div className="space-y-4 pb-6 pt-4">
           <label className="relative block cursor-pointer overflow-hidden rounded-2xl">
-            <img src={p.image_url || categoryImage(p.category ?? "tortas")} alt="" className="h-44 w-full object-cover" />
+            <img
+              src={p.image_url || categoryImage(p.category ?? "tortas")}
+              alt=""
+              className="h-44 w-full object-cover"
+            />
             <span className="absolute inset-0 grid place-items-center bg-primary/40 font-semibold text-primary-foreground">
-              <span className="flex items-center gap-2"><ImagePlus className="h-5 w-5" /> Trocar foto</span>
+              <span className="flex items-center gap-2">
+                <ImagePlus className="h-5 w-5" /> Trocar foto
+              </span>
             </span>
-            <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
-              const f = e.target.files?.[0]; if (!f) return;
-              try { setP({ ...p, image_url: await resizeImage(f) }); } catch { toast.error("Imagem inválida"); }
-            }} />
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                try {
+                  setP({ ...p, image_url: await resizeImage(f) });
+                } catch {
+                  toast.error("Imagem inválida");
+                }
+              }}
+            />
           </label>
           {p.image_url && (
-            <button onClick={() => setP({ ...p, image_url: null })} className="text-xs font-semibold text-destructive underline">Remover foto (usar padrão)</button>
+            <button
+              onClick={() => setP({ ...p, image_url: null })}
+              className="text-xs font-semibold text-destructive underline"
+            >
+              Remover foto (usar padrão)
+            </button>
           )}
 
-          <Field label="Nome"><Input value={p.name ?? ""} maxLength={100} onChange={(e) => setP({ ...p, name: e.target.value })} /></Field>
-          <Field label="Descrição"><Textarea rows={5} value={p.description ?? ""} maxLength={3000} onChange={(e) => setP({ ...p, description: e.target.value })} /></Field>
+          <Field label="Nome">
+            <Input
+              value={p.name ?? ""}
+              maxLength={100}
+              onChange={(e) => setP({ ...p, name: e.target.value })}
+            />
+          </Field>
+          <Field label="Descrição">
+            <Textarea
+              rows={5}
+              value={p.description ?? ""}
+              maxLength={3000}
+              onChange={(e) => setP({ ...p, description: e.target.value })}
+            />
+          </Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Categoria">
-              <select value={p.category} onChange={(e) => setP({ ...p, category: e.target.value })} className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm">
-                {CATEGORY_META.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <select
+                value={p.category}
+                onChange={(e) => setP({ ...p, category: e.target.value })}
+                className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm"
+              >
+                {CATEGORY_META.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
             </Field>
-            <Field label="Dias de antecedência"><Input type="number" min={0} value={p.lead_days ?? 1} onChange={(e) => setP({ ...p, lead_days: Number(e.target.value) })} /></Field>
+            <Field label="Dias de antecedência">
+              <Input
+                type="number"
+                min={0}
+                value={p.lead_days ?? 1}
+                onChange={(e) => setP({ ...p, lead_days: Number(e.target.value) })}
+              />
+            </Field>
           </div>
 
           <Field label="Tirar do ar a partir de (opcional)">
@@ -1441,7 +2286,10 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
               value={p.available_until ?? ""}
               onChange={(event) => setP({ ...p, available_until: event.target.value || null })}
             />
-            <p className="text-xs text-muted-foreground">Na data escolhida, o produto some do cardápio dos clientes. O cadastro e pedidos antigos permanecem no painel.</p>
+            <p className="text-xs text-muted-foreground">
+              Na data escolhida, o produto some do cardápio dos clientes. O cadastro e pedidos
+              antigos permanecem no painel.
+            </p>
           </Field>
 
           <Field label={p.builder ? "Tamanhos e preços (monte sua torta)" : "Opções e preços"}>
@@ -1449,18 +2297,66 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
               {variants.map((v, i) => (
                 <div key={i} className="space-y-2 rounded-2xl bg-secondary p-3">
                   <div className="flex gap-2">
-                    <Input placeholder="Nome da opção" value={v.label} onChange={(e) => setVariant(i, { label: e.target.value })} />
-                    <button onClick={() => setP({ ...p, variants: variants.filter((_, k) => k !== i) })} aria-label="Remover opção" className="px-2 text-muted-foreground"><Trash2 className="h-4 w-4" /></button>
+                    <Input
+                      placeholder="Nome da opção"
+                      value={v.label}
+                      onChange={(e) => setVariant(i, { label: e.target.value })}
+                    />
+                    <button
+                      onClick={() => setP({ ...p, variants: variants.filter((_, k) => k !== i) })}
+                      aria-label="Remover opção"
+                      className="px-2 text-muted-foreground"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
-                  <Input placeholder="Detalhe (opcional, ex: 10 a 20 fatias)" value={v.desc ?? ""} onChange={(e) => setVariant(i, { desc: e.target.value })} />
+                  <Input
+                    placeholder="Detalhe (opcional, ex: 10 a 20 fatias)"
+                    value={v.desc ?? ""}
+                    onChange={(e) => setVariant(i, { desc: e.target.value })}
+                  />
                   <div className="grid grid-cols-2 gap-2">
-                    <label className="text-xs">Pix/Dinheiro R$<Input type="number" step="0.01" value={v.cash} onChange={(e) => setVariant(i, { cash: Number(e.target.value) })} /></label>
-                    <label className="text-xs">Cartão R$ (opcional)<Input type="number" step="0.01" value={v.card ?? ""} placeholder="Não informado" onChange={(e) => setVariant(i, { card: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+                    <label className="text-xs">
+                      Pix/Dinheiro R$
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={v.cash}
+                        onChange={(e) => setVariant(i, { cash: Number(e.target.value) })}
+                      />
+                    </label>
+                    <label className="text-xs">
+                      Cartão R$ (opcional)
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={v.card ?? ""}
+                        placeholder="Não informado"
+                        onChange={(e) =>
+                          setVariant(i, {
+                            card: e.target.value === "" ? null : Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
                   </div>
                 </div>
               ))}
               {!p.builder && (
-                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setP({ ...p, variants: [...variants, { id: String(Date.now()), label: "", cash: 0, card: null }] })}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  onClick={() =>
+                    setP({
+                      ...p,
+                      variants: [
+                        ...variants,
+                        { id: String(Date.now()), label: "", cash: 0, card: null },
+                      ],
+                    })
+                  }
+                >
                   <Plus className="h-4 w-4" /> Adicionar opção
                 </Button>
               )}
@@ -1468,21 +2364,59 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
           </Field>
 
           <Field label="Sabores para escolher (separados por vírgula, opcional)">
-            <Textarea value={flavorsText} onChange={(e) => setFlavorsText(e.target.value)} placeholder="Brigadeiro, Beijinho, ..." />
+            <Textarea
+              value={flavorsText}
+              onChange={(e) => setFlavorsText(e.target.value)}
+              placeholder="Brigadeiro, Beijinho, ..."
+            />
             {flavorsText.trim() && (
-              <label className="mt-2 flex items-center gap-2 text-sm">Máximo por pedido <Input type="number" min={1} className="w-20" value={flavorMax} onChange={(e) => setFlavorMax(Number(e.target.value) || 1)} /></label>
+              <label className="mt-2 flex items-center gap-2 text-sm">
+                Máximo por pedido{" "}
+                <Input
+                  type="number"
+                  min={1}
+                  className="w-20"
+                  value={flavorMax}
+                  onChange={(e) => setFlavorMax(Number(e.target.value) || 1)}
+                />
+              </label>
             )}
           </Field>
           <Field label="O que vem incluso (um por linha, opcional)">
-            <Textarea value={itemsText} onChange={(e) => setItemsText(e.target.value)} placeholder={"1 torta média\n120 salgados"} />
+            <Textarea
+              value={itemsText}
+              onChange={(e) => setItemsText(e.target.value)}
+              placeholder={"1 torta média\n120 salgados"}
+            />
           </Field>
 
-          <button onClick={() => setP({ ...p, active: !(p.active ?? true) })} className="flex items-center gap-2 text-sm font-semibold">
-            {p.active ?? true ? <><Eye className="h-4 w-4" /> Visível no cardápio</> : <><EyeOff className="h-4 w-4" /> Oculto do cardápio</>}
+          <button
+            onClick={() => setP({ ...p, active: !(p.active ?? true) })}
+            className="flex items-center gap-2 text-sm font-semibold"
+          >
+            {(p.active ?? true) ? (
+              <>
+                <Eye className="h-4 w-4" /> Visível no cardápio
+              </>
+            ) : (
+              <>
+                <EyeOff className="h-4 w-4" /> Oculto do cardápio
+              </>
+            )}
           </button>
 
-          <Button disabled={busy} onClick={save} className="h-12 w-full rounded-2xl">Salvar</Button>
-          {p.id && !p.builder && <Button variant="outline" onClick={remove} className="w-full rounded-2xl text-destructive">Excluir produto</Button>}
+          <Button disabled={busy} onClick={save} className="h-12 w-full rounded-2xl">
+            Salvar
+          </Button>
+          {p.id && !p.builder && (
+            <Button
+              variant="outline"
+              onClick={remove}
+              className="w-full rounded-2xl text-destructive"
+            >
+              Excluir produto
+            </Button>
+          )}
         </div>
       </SheetContent>
     </Sheet>
@@ -1490,5 +2424,10 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="space-y-1"><p className="text-sm font-semibold">{label}</p>{children}</div>;
+  return (
+    <div className="space-y-1">
+      <p className="text-sm font-semibold">{label}</p>
+      {children}
+    </div>
+  );
 }
