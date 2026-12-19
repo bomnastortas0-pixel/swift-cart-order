@@ -51,6 +51,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Calendar } from "@/components/ui/calendar";
 import { isProductAvailable } from "@/lib/product-availability";
+import { AdminPreviewProvider, useAdminPreview } from "@/lib/admin-preview";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -112,94 +113,96 @@ function Admin() {
   ] as const;
 
   return (
-    <div className="admin-portal min-h-screen bg-background text-foreground">
-      <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col lg:flex-row">
-        <aside className="border-b border-border bg-card/90 p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
-          <Link
-            to="/"
-            className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-semibold text-primary hover:bg-secondary"
-          >
-            <ArrowLeft className="h-4 w-4" /> Voltar ao app principal
-          </Link>
-          <div className="mb-5 flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary text-primary-foreground">
-              <ShieldCheck className="h-6 w-6" />
-            </span>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-                Bom nas Tortas
-              </p>
-              <h1 className="font-display text-lg font-extrabold">Painel do ADM</h1>
-            </div>
-          </div>
-          <nav
-            aria-label="Menu administrativo"
-            className="flex gap-2 overflow-x-auto pb-1 lg:grid lg:overflow-visible"
-          >
-            {sections.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${tab === id ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
-              >
-                <Icon className="h-4 w-4" /> {label}
-              </button>
-            ))}
-          </nav>
-        </aside>
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-          {previewMode && (
-            <div
-              role="status"
-              className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
-            >
-              <p className="font-bold">Prévia do Lovable · somente visualização</p>
-              <p className="mt-1">
-                Você pode navegar pelas abas, mas não pode salvar alterações sem entrar com uma
-                conta administradora. Dados protegidos podem não aparecer nesta prévia.
-              </p>
-            </div>
-          )}
-          <header className="mb-6 flex flex-col justify-between gap-3 rounded-3xl border border-sky-100 bg-white/80 p-5 shadow-sm sm:flex-row sm:items-center">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
-                {previewMode
-                  ? "Prévia do Lovable · somente leitura"
-                  : "Área exclusiva da administração"}
-              </p>
-              <h2 className="mt-1 font-display text-2xl font-extrabold">
-                {sections.find((section) => section.id === tab)?.label}
-              </h2>
-            </div>
+    <AdminPreviewProvider enabled={previewMode}>
+      <div className="admin-portal min-h-screen bg-background text-foreground">
+        <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col lg:flex-row">
+          <aside className="border-b border-border bg-card/90 p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
             <Link
               to="/"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-100 px-4 py-2.5 text-sm font-bold text-sky-900 hover:bg-sky-200"
+              className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-semibold text-primary hover:bg-secondary"
             >
               <ArrowLeft className="h-4 w-4" /> Voltar ao app principal
             </Link>
-          </header>
-          <div inert={previewMode} className={previewMode ? "opacity-80" : undefined}>
-            {tab === "pedidos" ? (
-              <Orders userId={user?.id ?? ""} initialView="list" />
-            ) : tab === "calendario" ? (
-              <Orders userId={user?.id ?? ""} initialView="calendar" />
-            ) : tab === "produção" ? (
-              <Production />
-            ) : tab === "imagens" ? (
-              <SiteImages />
-            ) : tab === "produtos" ? (
-              <Products />
-            ) : tab === "horários" ? (
-              <Hours />
-            ) : tab === "equipe" ? (
-              <TeamManagement />
-            ) : (
-              <SiteContent />
+            <div className="mb-5 flex items-center gap-3">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary text-primary-foreground">
+                <ShieldCheck className="h-6 w-6" />
+              </span>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+                  Bom nas Tortas
+                </p>
+                <h1 className="font-display text-lg font-extrabold">Painel do ADM</h1>
+              </div>
+            </div>
+            <nav
+              aria-label="Menu administrativo"
+              className="flex gap-2 overflow-x-auto pb-1 lg:grid lg:overflow-visible"
+            >
+              {sections.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  onClick={() => setTab(id)}
+                  className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${tab === id ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+                >
+                  <Icon className="h-4 w-4" /> {label}
+                </button>
+              ))}
+            </nav>
+          </aside>
+          <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+            {previewMode && (
+              <div
+                role="status"
+                className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+              >
+                <p className="font-bold">Prévia interativa · alterações somente neste navegador</p>
+                <p className="mt-1">
+                  Teste os campos, selecione imagens e use os botões. As alterações são simuladas e
+                  não serão gravadas no site ou no banco de dados.
+                </p>
+              </div>
             )}
-          </div>
-        </main>
+            <header className="mb-6 flex flex-col justify-between gap-3 rounded-3xl border border-sky-100 bg-white/80 p-5 shadow-sm sm:flex-row sm:items-center">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
+                  {previewMode
+                    ? "Prévia interativa · modo local"
+                    : "Área exclusiva da administração"}
+                </p>
+                <h2 className="mt-1 font-display text-2xl font-extrabold">
+                  {sections.find((section) => section.id === tab)?.label}
+                </h2>
+              </div>
+              <Link
+                to="/"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-100 px-4 py-2.5 text-sm font-bold text-sky-900 hover:bg-sky-200"
+              >
+                <ArrowLeft className="h-4 w-4" /> Voltar ao app principal
+              </Link>
+            </header>
+            <div>
+              {tab === "pedidos" ? (
+                <Orders userId={user?.id ?? ""} initialView="list" />
+              ) : tab === "calendario" ? (
+                <Orders userId={user?.id ?? ""} initialView="calendar" />
+              ) : tab === "produção" ? (
+                <Production />
+              ) : tab === "imagens" ? (
+                <SiteImages />
+              ) : tab === "produtos" ? (
+                <Products />
+              ) : tab === "horários" ? (
+                <Hours />
+              ) : tab === "equipe" ? (
+                <TeamManagement />
+              ) : (
+                <SiteContent />
+              )}
+            </div>
+          </main>
+        </div>
       </div>
-    </div>
+    </AdminPreviewProvider>
   );
 }
 
@@ -231,8 +234,8 @@ function AdminPreviewGate({ onUnlock }: { onUnlock: () => void }) {
             Prévia do Painel do ADM
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            Digite o código para visualizar as áreas administrativas. Esta prévia não permite salvar
-            alterações.
+            Digite o código para explorar as áreas administrativas. As alterações ficam somente
+            nesta prévia local; gravações reais exigem login ADM.
           </p>
         </div>
         <form onSubmit={submit} className="space-y-3">
@@ -306,6 +309,7 @@ function Hours() {
 }
 
 function DateBlocks() {
+  const localPreview = useAdminPreview();
   const qc = useQueryClient();
   const [draft, setDraft] = useState({ unit_id: LOCATIONS[0]!.id, blocked_date: "", reason: "" });
   const { data, isLoading, isError } = useQuery({
@@ -323,6 +327,15 @@ function DateBlocks() {
   const addBlock = async () => {
     if (!draft.blocked_date) {
       toast.error("Escolha uma data");
+      return;
+    }
+    if (localPreview) {
+      qc.setQueryData<{ id: string }[]>([...blockedDatesKey, "admin"], (rows = []) => [
+        ...rows,
+        { ...draft, id: `preview-${crypto.randomUUID()}`, created_at: new Date().toISOString() },
+      ]);
+      toast.success("Bloqueio simulado nesta prévia; nada foi gravado.");
+      setDraft({ ...draft, blocked_date: "", reason: "" });
       return;
     }
     const { error } = await supabase.from("unit_date_blocks").insert({
@@ -345,6 +358,13 @@ function DateBlocks() {
 
   const removeBlock = async (id: string) => {
     if (!confirm("Remover este bloqueio de data?")) return;
+    if (localPreview) {
+      qc.setQueryData<{ id: string }[]>([...blockedDatesKey, "admin"], (rows = []) =>
+        rows.filter((row) => row.id !== id),
+      );
+      toast.success("Remoção simulada nesta prévia; nada foi gravado.");
+      return;
+    }
     const { error } = await supabase.from("unit_date_blocks").delete().eq("id", id);
     if (error) {
       toast.error("Não foi possível remover o bloqueio");
@@ -429,10 +449,15 @@ function HoursCard({
   initial: LocationHours;
   onSaved: () => void;
 }) {
+  const localPreview = useAdminPreview();
   const [h, setH] = useState(initial);
   const save = async () => {
     if (h.open_time >= h.close_time) {
       toast.error("A abertura precisa ser antes do fechamento");
+      return;
+    }
+    if (localPreview) {
+      toast.success("Horário simulado nesta prévia; nada foi gravado.");
       return;
     }
     const { error } = await supabase
@@ -601,6 +626,7 @@ function datetimeLocalValue(value: string | null) {
 }
 
 function Announcements() {
+  const localPreview = useAdminPreview();
   const qc = useQueryClient();
   const [draft, setDraft] = useState<AnnouncementDraft | null>(null);
   const { data, isLoading, isError } = useQuery({
@@ -623,6 +649,21 @@ function Announcements() {
     }
     if (draft.starts_at && draft.ends_at && new Date(draft.ends_at) <= new Date(draft.starts_at)) {
       toast.error("O fim do aviso precisa ser posterior ao início");
+      return;
+    }
+    if (localPreview) {
+      const row = {
+        id: draft.id ?? `preview-${crypto.randomUUID()}`,
+        ...draft,
+        kind: "aviso",
+        image_url: null,
+        sort: 0,
+      };
+      qc.setQueryData<{ id: string }[]>(["admin-announcements"], (rows = []) =>
+        draft.id ? rows.map((item) => (item.id === draft.id ? row : item)) : [row, ...rows],
+      );
+      toast.success("Aviso simulado nesta prévia; nada foi gravado.");
+      setDraft(null);
       return;
     }
     const values = {
@@ -656,6 +697,13 @@ function Announcements() {
 
   const remove = async (id: string) => {
     if (!confirm("Excluir este aviso?")) return;
+    if (localPreview) {
+      qc.setQueryData<{ id: string }[]>(["admin-announcements"], (rows = []) =>
+        rows.filter((row) => row.id !== id),
+      );
+      toast.success("Exclusão simulada nesta prévia; nada foi gravado.");
+      return;
+    }
     const { error } = await supabase.from("home_items").delete().eq("id", id);
     if (error) {
       toast.error("Não foi possível excluir o aviso");
@@ -824,19 +872,45 @@ function SiteContentCard({
   row: SiteContentRow | undefined;
   onSaved: () => void;
 }) {
+  const localPreview = useAdminPreview();
+  const previewImageKey = `bnt-admin-preview-image:${field.key}`;
+  const previewTextKey = `bnt-admin-preview-text:${field.key}`;
   const [value, setValue] = useState(row?.body ?? field.value);
-  const [image, setImage] = useState(row?.image_url ?? (field.image ? field.value : null));
+  const [image, setImage] = useState(() => {
+    const saved = localPreview ? sessionStorage.getItem(previewImageKey) : null;
+    if (saved !== null) return saved === "__default__" ? null : saved;
+    return row?.image_url ?? (field.image ? field.value : null);
+  });
   const [busy, setBusy] = useState(false);
   const [processingImage, setProcessingImage] = useState(false);
 
-  useEffect(() => setValue(row?.body ?? field.value), [row?.body, field.value]);
-  useEffect(
-    () => setImage(row?.image_url ?? (field.image ? field.value : null)),
-    [row?.image_url, field.value, field.image],
-  );
+  useEffect(() => {
+    const saved = localPreview ? sessionStorage.getItem(previewTextKey) : null;
+    setValue(saved ?? row?.body ?? field.value);
+  }, [row?.body, field.value, localPreview, previewTextKey]);
+  useEffect(() => {
+    const saved = localPreview ? sessionStorage.getItem(previewImageKey) : null;
+    setImage(
+      saved !== null
+        ? saved === "__default__"
+          ? null
+          : saved
+        : (row?.image_url ?? (field.image ? field.value : null)),
+    );
+  }, [row?.image_url, field.value, field.image, localPreview, previewImageKey]);
 
   const save = async () => {
     if (processingImage || busy) return;
+    if (localPreview) {
+      if (field.image) sessionStorage.setItem(previewImageKey, image ?? "__default__");
+      else sessionStorage.setItem(previewTextKey, value);
+      toast.success(
+        field.image
+          ? "Imagem salva somente nesta prévia local."
+          : "Texto salvo somente nesta prévia local.",
+      );
+      return;
+    }
     setBusy(true);
     try {
       const { error } = await supabase.from("home_items").upsert(
@@ -888,7 +962,11 @@ function SiteContentCard({
                   setProcessingImage(true);
                   try {
                     setImage(await resizeImage(file));
-                    toast.success("Prévia pronta. Toque em Salvar para publicar a foto.");
+                    toast.success(
+                      localPreview
+                        ? "Prévia pronta. Salve para guardar a foto somente neste navegador."
+                        : "Prévia pronta. Toque em Salvar para atualizar a foto.",
+                    );
                   } catch (error) {
                     const message =
                       error instanceof Error ? error.message : "Formato não suportado.";
@@ -985,6 +1063,7 @@ function categoriesForOrder(order: Order, productCategories: Map<string, Product
 }
 
 function Orders({ userId, initialView }: { userId: string; initialView: "list" | "calendar" }) {
+  const localPreview = useAdminPreview();
   const qc = useQueryClient();
   const [statusDrafts, setStatusDrafts] = useState<Record<string, string>>({});
   const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
@@ -1006,7 +1085,7 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
       if (error) throw error;
       return data as unknown as Order[];
     },
-    refetchInterval: 15_000,
+    refetchInterval: localPreview ? false : 15_000,
   });
   const orderIds = data?.map((order) => order.id) ?? [];
   const { data: paymentData, isError: paymentsError } = useQuery({
@@ -1071,6 +1150,13 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
     (order) => displayOrderStatus(order.status) === "cancelado",
   ).length;
   const update = async (id: string, patch: Partial<Order>) => {
+    if (localPreview) {
+      qc.setQueryData<Order[]>(["admin-orders"], (orders = []) =>
+        orders.map((order) => (order.id === id ? { ...order, ...patch } : order)),
+      );
+      toast.success("Alteração simulada nesta prévia local.");
+      return true;
+    }
     const { error } = await supabase
       .from("orders")
       .update(patch as never)
@@ -1148,6 +1234,7 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
           onCancel={() => setManualOrderOpen(false)}
           onSaved={async () => {
             setManualOrderOpen(false);
+            if (localPreview) return;
             await Promise.all([
               qc.invalidateQueries({ queryKey: ["admin-orders"] }),
               qc.invalidateQueries({ queryKey: adminPaymentKey }),
@@ -1377,7 +1464,16 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
             total={Number(o.total)}
             entries={(paymentData ?? []).filter((payment) => payment.order_id === o.id)}
             unavailable={paymentsError}
-            onSaved={() => qc.invalidateQueries({ queryKey: adminPaymentKey })}
+            onSaved={(entry) => {
+              if (localPreview && entry) {
+                qc.setQueryData<OrderPaymentEntry[]>(
+                  [...adminPaymentKey, orderIds],
+                  (rows = []) => [...rows, entry],
+                );
+              } else if (!localPreview) {
+                void qc.invalidateQueries({ queryKey: adminPaymentKey });
+              }
+            }}
           />
         </div>
       ))}
@@ -1465,6 +1561,8 @@ function ManualOrderForm({
   onCancel: () => void;
   onSaved: () => Promise<void>;
 }) {
+  const localPreview = useAdminPreview();
+  const qc = useQueryClient();
   const [draft, setDraft] = useState(emptyManualOrder);
   const [busy, setBusy] = useState(false);
   const parsedTotal = parseOrderMoney(draft.total);
@@ -1522,6 +1620,48 @@ function ManualOrderForm({
     }
 
     setBusy(true);
+    if (localPreview) {
+      const orderNumber =
+        (qc.getQueryData<Order[]>(["admin-orders"]) ?? []).reduce(
+          (max, order) => Math.max(max, order.order_number),
+          0,
+        ) + 1;
+      const id = `preview-${crypto.randomUUID()}`;
+      const localOrder: Order = {
+        id,
+        order_number: orderNumber,
+        items,
+        total: Math.round(parsedTotal * 100) / 100,
+        payment: draft.payment,
+        desired_date: draft.desiredDate || null,
+        desired_time: draft.desiredTime || null,
+        pickup_location: draft.pickupLocation || null,
+        customer_name: draft.customerName.trim(),
+        customer_phone: draft.customerPhone || null,
+        customer_landline: draft.customerLandline || null,
+        notes: draft.notes || null,
+        status: "pendente",
+        created_at: new Date().toISOString(),
+        order_origin: "manual",
+      };
+      qc.setQueryData<Order[]>(["admin-orders"], (orders = []) => [localOrder, ...orders]);
+      if (parsedReceived > 0)
+        qc.setQueryData<OrderPaymentEntry[]>([...adminPaymentKey, [id]], (rows = []) => [
+          ...rows,
+          {
+            id: `preview-${crypto.randomUUID()}`,
+            order_id: id,
+            amount: parsedReceived,
+            method: draft.receiptMethod,
+            reference: "Simulado localmente",
+            created_at: new Date().toISOString(),
+          },
+        ]);
+      setBusy(false);
+      toast.success("Pedido anotado somente na prévia local; nada foi gravado.");
+      await onSaved();
+      return;
+    }
     const { data: created, error } = await supabase
       .from("orders")
       .insert({
@@ -1811,6 +1951,7 @@ function ManualOrderForm({
 }
 
 function Production() {
+  const localPreview = useAdminPreview();
   const qc = useQueryClient();
   const [unit, setUnit] = useState("todas");
   const { data, isLoading, isError } = useQuery({
@@ -1828,6 +1969,13 @@ function Production() {
   const queue = getProductionQueue(data ?? [], unit);
 
   const updateStatus = async (order: Order, status: string) => {
+    if (localPreview) {
+      qc.setQueryData<Order[]>(["admin-orders"], (orders = []) =>
+        orders.map((item) => (item.id === order.id ? { ...item, status } : item)),
+      );
+      toast.success("Etapa alterada somente nesta prévia local.");
+      return;
+    }
     const { error } = await supabase
       .from("orders")
       .update({ status } as never)
@@ -1979,8 +2127,10 @@ function OrderPayments({
   total: number;
   entries: OrderPaymentEntry[];
   unavailable: boolean;
-  onSaved: () => void;
+  onSaved: (entry?: OrderPaymentEntry) => void;
 }) {
+  const localPreview = useAdminPreview();
+  const qc = useQueryClient();
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<ReceiptMethod>("pix");
   const [reference, setReference] = useState("");
@@ -1998,6 +2148,26 @@ function OrderPayments({
       return;
     }
     setBusy(true);
+    if (localPreview) {
+      const entry: OrderPaymentEntry = {
+        id: `preview-${crypto.randomUUID()}`,
+        order_id: orderId,
+        amount: Math.round(value * 100) / 100,
+        method,
+        reference: reference.trim().slice(0, 240),
+        created_at: new Date().toISOString(),
+      };
+      qc.setQueryData<OrderPaymentEntry[]>([...adminPaymentKey, [orderId]], (rows = []) => [
+        ...rows,
+        entry,
+      ]);
+      setBusy(false);
+      setAmount("");
+      setReference("");
+      toast.success("Pagamento simulado nesta prévia local; nada foi gravado.");
+      onSaved();
+      return;
+    }
     const { error } = await supabase.from("order_payments").insert({
       order_id: orderId,
       amount: Math.round(value * 100) / 100,
@@ -2202,6 +2372,7 @@ function resizeImage(file: File): Promise<string> {
 }
 
 function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: () => void }) {
+  const localPreview = useAdminPreview();
   const qc = useQueryClient();
   const [p, setP] = useState<Partial<DbProduct>>(initial);
   const defaultKitFlavors =
@@ -2263,6 +2434,22 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
       sort: p.sort ?? 0,
       updated_at: new Date().toISOString(),
     };
+    if (localPreview) {
+      const localProduct = {
+        ...initial,
+        ...row,
+        id: p.id ?? `preview-${crypto.randomUUID()}`,
+      } as DbProduct;
+      qc.setQueryData<DbProduct[]>(productsKey, (products = []) =>
+        p.id
+          ? products.map((product) => (product.id === p.id ? localProduct : product))
+          : [...products, localProduct],
+      );
+      setBusy(false);
+      toast.success("Produto simulado somente nesta prévia local; nada foi gravado.");
+      onClose();
+      return;
+    }
     const { error } = p.id
       ? await supabase
           .from("products")
@@ -2281,6 +2468,14 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
 
   const remove = async () => {
     if (!p.id || !confirm("Excluir este produto?")) return;
+    if (localPreview) {
+      qc.setQueryData<DbProduct[]>(productsKey, (products = []) =>
+        products.filter((product) => product.id !== p.id),
+      );
+      toast.success("Exclusão simulada nesta prévia local; nada foi gravado.");
+      onClose();
+      return;
+    }
     const { error } = await supabase.from("products").delete().eq("id", p.id);
     if (error) {
       toast.error("Erro ao excluir");

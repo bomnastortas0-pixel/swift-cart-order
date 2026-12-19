@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAdminPreview } from "@/lib/admin-preview";
 
 type TeamRole = "admin" | "manager" | "employee" | "none";
 type Profile = Pick<
@@ -25,7 +26,9 @@ function roleLabel(role: TeamRole) {
 }
 
 export function TeamManagement() {
+  const localPreview = useAdminPreview();
   const qc = useQueryClient();
+  const [previewRoles, setPreviewRoles] = useState<Record<string, TeamRole>>({});
   const [search, setSearch] = useState("");
   const accounts = useQuery({
     queryKey: teamKey,
@@ -68,6 +71,11 @@ export function TeamManagement() {
   });
 
   const assign = async (profile: Profile, role: TeamRole) => {
+    if (localPreview) {
+      setPreviewRoles((current) => ({ ...current, [profile.id]: role }));
+      toast.success("Acesso simulado somente nesta prévia local; nada foi gravado.");
+      return true;
+    }
     const { error } = await supabase.rpc("set_team_role", { _user_id: profile.id, _role: role });
     if (error) {
       toast.error(`Não foi possível alterar o acesso: ${error.message}`);
@@ -120,7 +128,12 @@ export function TeamManagement() {
           </p>
         )}
         {visible.map(({ profile, role }) => (
-          <TeamAccountRow key={profile.id} profile={profile} role={role} onSave={assign} />
+          <TeamAccountRow
+            key={profile.id}
+            profile={profile}
+            role={previewRoles[profile.id] ?? role}
+            onSave={assign}
+          />
         ))}
       </section>
 
