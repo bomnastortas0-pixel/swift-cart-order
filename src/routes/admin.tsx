@@ -20,6 +20,7 @@ import {
   ArrowLeft,
   Search,
   LockKeyhole,
+  Printer,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -1073,6 +1074,7 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
   const [originFilter, setOriginFilter] = useState("todos");
   const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  const [printingOrderId, setPrintingOrderId] = useState<string | null>(null);
   const { data: products } = useProducts();
   const { data, isLoading } = useQuery({
     queryKey: ["admin-orders"],
@@ -1149,6 +1151,22 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
   const canceledOrders = (data ?? []).filter(
     (order) => displayOrderStatus(order.status) === "cancelado",
   ).length;
+  useEffect(() => {
+    if (!printingOrderId) return;
+    const finishPrint = () => {
+      document.body.classList.remove("admin-print-mode");
+      setPrintingOrderId(null);
+    };
+    window.addEventListener("afterprint", finishPrint);
+    return () => window.removeEventListener("afterprint", finishPrint);
+  }, [printingOrderId]);
+
+  const printOrder = (id: string) => {
+    setPrintingOrderId(id);
+    document.body.classList.add("admin-print-mode");
+    requestAnimationFrame(() => window.print());
+  };
+
   const update = async (id: string, patch: Partial<Order>) => {
     if (localPreview) {
       qc.setQueryData<Order[]>(["admin-orders"], (orders = []) =>
@@ -1188,6 +1206,18 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
 
   return (
     <div className="space-y-3">
+      <style>{`
+        .admin-print-only { display: none; }
+        @media print {
+          body.admin-print-mode * { visibility: hidden !important; }
+          body.admin-print-mode [data-admin-print-target="true"],
+          body.admin-print-mode [data-admin-print-target="true"] * { visibility: visible !important; }
+          body.admin-print-mode [data-admin-print-target="true"] { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; margin: 0 !important; padding: 20px !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #111 !important; background: #fff !important; }
+          body.admin-print-mode .no-print { display: none !important; }
+          body.admin-print-mode .admin-print-only { display: block !important; }
+          @page { size: auto; margin: 12mm; }
+        }
+      `}</style>
       <section className="overflow-hidden rounded-3xl border border-sky-100 bg-gradient-to-br from-white via-sky-50 to-blue-100 p-5 shadow-sm sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -1352,6 +1382,7 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
       {filteredOrders.map((o) => (
         <div
           key={o.id}
+          data-admin-print-target={printingOrderId === o.id ? "true" : undefined}
           className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft"
         >
           <div className="flex items-start justify-between gap-2">
@@ -1390,7 +1421,10 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
                 </a>
               )}
             </div>
-            <div className="flex shrink-0 flex-col items-stretch gap-2">
+            <div className="no-print flex shrink-0 flex-col items-stretch gap-2">
+              <Button size="sm" variant="outline" onClick={() => printOrder(o.id)}>
+                <Printer className="h-4 w-4" /> Imprimir pedido
+              </Button>
               <select
                 aria-label={`Status do pedido ${o.order_number}`}
                 value={statusDrafts[o.id] ?? displayOrderStatus(o.status)}
@@ -1418,6 +1452,26 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
               </Button>
             </div>
           </div>
+          <div className="admin-print-only space-y-1 text-sm">
+            <p>
+              <b>Status:</b>{" "}
+              {ORDER_STATUSES.find((status) => status.value === displayOrderStatus(o.status))
+                ?.label ?? o.status}
+            </p>
+            <p>
+              <b>Retirada:</b>{" "}
+              {o.desired_date
+                ? new Date(`${o.desired_date}T12:00:00`).toLocaleDateString("pt-BR")
+                : "A combinar"}
+              {o.desired_time ? ` às ${o.desired_time}` : ""}
+            </p>
+            <p>
+              <b>Unidade:</b> {o.pickup_location || "A combinar"}
+            </p>
+            <p>
+              <b>Pagamento:</b> {o.payment} · <b>Total:</b> {brl(Number(o.total))}
+            </p>
+          </div>
           <ul className="text-sm">
             {o.items.map((i, idx) => (
               <li key={idx}>
@@ -1426,8 +1480,12 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
               </li>
             ))}
           </ul>
-          {o.notes && <p className="text-xs text-muted-foreground">Obs: {o.notes}</p>}
-          <div className="grid grid-cols-2 gap-2">
+          {o.notes && (
+            <p className="text-xs text-muted-foreground">
+              <b>Observações:</b> {o.notes}
+            </p>
+          )}
+          <div className="no-print grid grid-cols-2 gap-2">
             <Input
               type="date"
               defaultValue={o.desired_date ?? ""}
@@ -1447,34 +1505,36 @@ function Orders({ userId, initialView }: { userId: string; initialView: "list" |
             </select>
           </div>
           <select
+            className="no-print h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
             defaultValue={o.pickup_location ?? ""}
             onChange={(e) => update(o.id, { pickup_location: e.target.value })}
-            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
           >
             {LOCATIONS.map((l) => (
               <option key={l.id}>{l.name}</option>
             ))}
           </select>
-          <div className="flex justify-between text-sm">
+          <div className="no-print flex justify-between text-sm">
             <span className="text-muted-foreground">{o.payment}</span>
             <b className="text-primary">{brl(Number(o.total))}</b>
           </div>
-          <OrderPayments
-            orderId={o.id}
-            total={Number(o.total)}
-            entries={(paymentData ?? []).filter((payment) => payment.order_id === o.id)}
-            unavailable={paymentsError}
-            onSaved={(entry) => {
-              if (localPreview && entry) {
-                qc.setQueryData<OrderPaymentEntry[]>(
-                  [...adminPaymentKey, orderIds],
-                  (rows = []) => [...rows, entry],
-                );
-              } else if (!localPreview) {
-                void qc.invalidateQueries({ queryKey: adminPaymentKey });
-              }
-            }}
-          />
+          <div className="no-print">
+            <OrderPayments
+              orderId={o.id}
+              total={Number(o.total)}
+              entries={(paymentData ?? []).filter((payment) => payment.order_id === o.id)}
+              unavailable={paymentsError}
+              onSaved={(entry) => {
+                if (localPreview && entry) {
+                  qc.setQueryData<OrderPaymentEntry[]>(
+                    [...adminPaymentKey, orderIds],
+                    (rows = []) => [...rows, entry],
+                  );
+                } else if (!localPreview) {
+                  void qc.invalidateQueries({ queryKey: adminPaymentKey });
+                }
+              }}
+            />
+          </div>
         </div>
       ))}
     </div>
