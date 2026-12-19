@@ -31,6 +31,7 @@ export type DbProduct = {
   items: string[] | null;
   sort: number;
   active: boolean;
+  available_until?: string | null;
 };
 
 export type LiveProduct = Product & { category: string; dbId: string };

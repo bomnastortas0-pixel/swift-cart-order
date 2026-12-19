@@ -300,6 +300,7 @@ export type Database = {
           items: NonNullable<Json>
           notes: string | null
           order_number: number
+          order_origin: string
           payment: string
           pickup_location: string | null
           status: string
@@ -318,6 +319,7 @@ export type Database = {
           items: NonNullable<Json>
           notes?: string | null
           order_number?: number
+          order_origin?: string
           payment: string
           pickup_location?: string | null
           status?: string
@@ -335,6 +337,7 @@ export type Database = {
           items?: NonNullable<Json>
           notes?: string | null
           order_number?: number
+          order_origin?: string
           payment?: string
           pickup_location?: string | null
           status?: string
@@ -346,6 +349,7 @@ export type Database = {
       products: {
         Row: {
           active: boolean
+          available_until: string | null
           builder: string | null
           category: string
           created_at: string
@@ -364,6 +368,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          available_until?: string | null
           builder?: string | null
           category: string
           created_at?: string
@@ -381,6 +386,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          available_until?: string | null
           builder?: string | null
           category?: string
           created_at?: string

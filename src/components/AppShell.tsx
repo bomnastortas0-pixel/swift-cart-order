@@ -11,6 +11,7 @@ import {
   Instagram,
   MapPin,
   Phone,
+  ShieldCheck,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCart } from "@/lib/cart";
@@ -32,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { count, items, bump } = useCart();
   const { data: homeItems } = useHomeItems();
-  const { isTeamMember } = useTeamAccess();
+  const { isTeamMember, isAdmin } = useTeamAccess();
   const { user, loading: authLoading } = useAuth();
   const visibleNav = isTeamMember
     ? [
@@ -90,6 +91,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800 transition-colors hover:bg-sky-100"
+              aria-label="Abrir Painel do ADM"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span className="hidden sm:inline">Painel do ADM</span>
+              <span className="sm:hidden">ADM</span>
+            </Link>
+          )}
           <Link
             to="/carrinho"
             className="relative inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-3.5 text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5"

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { CATEGORIES, FLYER_PRODUCTS, brl, type Product } from "@/lib/menu";
 import { ProductSheet } from "@/components/ProductSheet";
 import { useProducts, toProduct } from "@/lib/products";
+import { isProductAvailable } from "@/lib/product-availability";
 import { contentValue, useSiteContent } from "@/lib/site-content";
 
 export const Route = createFileRoute("/cardapio")({
@@ -32,11 +33,13 @@ function Cardapio() {
   }));
   const category = categories.find((c) => c.id === active) ?? categories[0]!;
   const { data, isLoading } = useProducts();
-  const databaseProducts = (data ?? []).filter((p) => p.active && p.category === category.id).map(toProduct);
+  const categoryProducts = (data ?? []).filter((p) => p.category === category.id);
+  const databaseProducts = categoryProducts.filter((product) => isProductAvailable(product)).map(toProduct);
+  const knownProductIds = new Set(categoryProducts.map((product) => toProduct(product).id));
   const list = [
     ...databaseProducts,
     ...FLYER_PRODUCTS.filter(
-      (product) => product.category === category.id && !databaseProducts.some((saved) => saved.id === product.id),
+      (product) => product.category === category.id && !knownProductIds.has(product.id),
     ),
   ];
 

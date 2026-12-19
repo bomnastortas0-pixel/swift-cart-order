@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { TORTA_SIZES, RECHEIOS, COBERTURAS_SIMPLES, CORES, brl } from "@/lib/menu";
 import { useCart } from "@/lib/cart";
 import { useProducts } from "@/lib/products";
+import { isProductAvailable } from "@/lib/product-availability";
 
 export const Route = createFileRoute("/monte-sua-torta")({
   validateSearch: z.object({ modelo: z.enum(["simples", "color"]).optional() }),
@@ -53,11 +54,11 @@ function Builder() {
   const [obs, setObs] = useState("");
 
   const { data } = useProducts();
-  const builderProduct = data?.find((product) => product.builder === modelo);
+  const builderProduct = data?.find((product) => product.builder === modelo && isProductAvailable(product));
   const selectedVariant = builderProduct?.variants.find((variant) => variant.id === TORTA_SIZES[size]!.id) ?? builderProduct?.variants[size];
   const priceOf = (m: "simples" | "color", i: number) => {
     const t = TORTA_SIZES[i]!;
-    const p = data?.find((x) => x.builder === m);
+    const p = data?.find((x) => x.builder === m && isProductAvailable(x));
     const v = p?.variants.find((x) => x.id === t.id) ?? p?.variants[i];
     return v ? v.cash : t[m];
   };

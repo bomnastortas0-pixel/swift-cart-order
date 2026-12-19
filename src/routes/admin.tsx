@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2, ImagePlus, Pencil, Eye, EyeOff } from "lucide-react";
+import { Plus, Trash2, ImagePlus, Pencil, Eye, EyeOff, ShieldCheck, CalendarDays, ClipboardList, Package, Store, Users, Image as ImageIcon, FileText, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useIsAdmin } from "@/lib/useIsAdmin";
@@ -23,6 +23,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Calendar } from "@/components/ui/calendar";
+import { isProductAvailable } from "@/lib/product-availability";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -40,7 +42,7 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { user, loading } = useAuth();
   const { isAdmin, loading: l2 } = useIsAdmin();
-  const [tab, setTab] = useState<"pedidos" | "produção" | "imagens" | "produtos" | "horários" | "conteúdo" | "equipe">("pedidos");
+  const [tab, setTab] = useState<"pedidos" | "calendario" | "produção" | "imagens" | "produtos" | "horários" | "conteúdo" | "equipe">("pedidos");
 
   if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
   if (!user || !isAdmin)
@@ -52,17 +54,44 @@ function Admin() {
       </div>
     );
 
+  const sections = [
+    { id: "pedidos", label: "Pedidos", icon: ClipboardList },
+    { id: "calendario", label: "Calendário", icon: CalendarDays },
+    { id: "produção", label: "Produção", icon: Package },
+    { id: "produtos", label: "Produtos", icon: Store },
+    { id: "imagens", label: "Imagens", icon: ImageIcon },
+    { id: "horários", label: "Horários", icon: CalendarDays },
+    { id: "conteúdo", label: "Conteúdo do site", icon: FileText },
+    { id: "equipe", label: "Equipe", icon: Users },
+  ] as const;
+
   return (
-    <div className="space-y-5 px-4 pb-10 pt-5">
-      <h1 className="text-3xl font-extrabold">Administração</h1>
-      <div className="-mx-1 flex gap-1 overflow-x-auto rounded-2xl bg-secondary p-1">
-        {(["pedidos", "produção", "imagens", "produtos", "horários", "conteúdo", "equipe"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold capitalize transition-colors ${tab === t ? "bg-primary text-primary-foreground shadow-soft" : "hover:bg-card/70"}`}>
-            {t}
-          </button>
-        ))}
+    <div className="admin-portal min-h-screen bg-background text-foreground">
+      <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col lg:flex-row">
+        <aside className="border-b border-border bg-card/90 p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-5">
+          <Link to="/" className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-semibold text-primary hover:bg-secondary">
+            <ArrowLeft className="h-4 w-4" /> Voltar ao app principal
+          </Link>
+          <div className="mb-5 flex items-center gap-3">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary text-primary-foreground"><ShieldCheck className="h-6 w-6" /></span>
+            <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Bom nas Tortas</p><h1 className="font-display text-lg font-extrabold">Painel do ADM</h1></div>
+          </div>
+          <nav aria-label="Menu administrativo" className="flex gap-2 overflow-x-auto pb-1 lg:grid lg:overflow-visible">
+            {sections.map(({ id, label, icon: Icon }) => (
+              <button key={id} onClick={() => setTab(id)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${tab === id ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
+                <Icon className="h-4 w-4" /> {label}
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <header className="mb-6 flex flex-col justify-between gap-3 rounded-3xl border border-sky-100 bg-white/80 p-5 shadow-sm sm:flex-row sm:items-center">
+            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Área exclusiva da administração</p><h2 className="mt-1 font-display text-2xl font-extrabold">{sections.find((section) => section.id === tab)?.label}</h2></div>
+            <Link to="/" className="inline-flex items-center justify-center gap-2 rounded-full bg-sky-100 px-4 py-2.5 text-sm font-bold text-sky-900 hover:bg-sky-200"><ArrowLeft className="h-4 w-4" /> Voltar ao app principal</Link>
+          </header>
+          {tab === "pedidos" ? <Orders userId={user.id} initialView="list" /> : tab === "calendario" ? <Orders userId={user.id} initialView="calendar" /> : tab === "produção" ? <Production /> : tab === "imagens" ? <SiteImages /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : tab === "equipe" ? <TeamManagement /> : <SiteContent />}
+        </main>
       </div>
-      {tab === "pedidos" ? <Orders userId={user.id} /> : tab === "produção" ? <Production /> : tab === "imagens" ? <SiteImages /> : tab === "produtos" ? <Products /> : tab === "horários" ? <Hours /> : tab === "equipe" ? <TeamManagement /> : <SiteContent />}
     </div>
   );
 }
@@ -447,9 +476,9 @@ function SiteContentCard({
 
 /* ---------------- Pedidos ---------------- */
 type Order = {
-  id: string; order_number: number; items: { name: string; qty: number; details: string[] }[]; total: number; payment: string;
+  id: string; order_number: number; items: { name: string; qty: number; details: string[]; productId?: string; category?: string }[]; total: number; payment: string;
   desired_date: string | null; desired_time: string | null; pickup_location: string | null;
-  customer_name: string | null; customer_phone: string | null; customer_landline: string | null; status: string; notes: string | null; created_at: string;
+  customer_name: string | null; customer_phone: string | null; customer_landline: string | null; status: string; notes: string | null; created_at: string; order_origin?: string;
 };
 const ORDER_STATUSES = [
   { value: "pendente", label: "Pendente" },
@@ -459,12 +488,39 @@ const ORDER_STATUSES = [
 const displayOrderStatus = (status: string) =>
   status === "cancelado" ? "cancelado" : status === "entregue" || status === "retirado/concluído" ? "entregue" : "pendente";
 const adminPaymentKey = ["admin-order-payments"];
+const toLocalDateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-function Orders({ userId }: { userId: string }) {
+type ProductCategoryInfo = { category: string; items: string[] };
+
+function categoriesForOrder(order: Order, productCategories: Map<string, ProductCategoryInfo>) {
+  const categories = new Set<string>();
+  for (const item of order.items) {
+    if (item.category) categories.add(item.category);
+    else if (item.productId) {
+      const product = productCategories.get(item.productId);
+      if (!product) continue;
+      categories.add(product.category);
+      if (product.category === "kits") {
+        const included = product.items.join(" ").toLocaleLowerCase("pt-BR");
+        if (/salgad|empadinh|croissant|italian|pão de queijo/.test(included)) categories.add("salgados");
+        if (/docinho|brigadeiro|beijinho|chocolate|sonho/.test(included)) categories.add("docinhos");
+        if (/torta/.test(included)) categories.add("tortas");
+        if (/pão|paes|pães/.test(included)) categories.add("paes");
+      }
+    }
+  }
+  return [...categories];
+}
+
+function Orders({ userId, initialView }: { userId: string; initialView: "list" | "calendar" }) {
   const qc = useQueryClient();
   const [statusDrafts, setStatusDrafts] = useState<Record<string, string>>({});
   const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
   const [manualOrderOpen, setManualOrderOpen] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("todas");
+  const [statusFilter, setStatusFilter] = useState("todos");
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  const { data: products } = useProducts();
   const { data, isLoading } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: async () => {
@@ -492,6 +548,22 @@ function Orders({ userId }: { userId: string }) {
       return data ?? [];
     },
   });
+  const productCategories = new Map<string, ProductCategoryInfo>();
+  for (const product of products ?? []) {
+    const categoryInfo = { category: product.category, items: product.items ?? [] };
+    productCategories.set(product.id, categoryInfo);
+    if (product.slug) productCategories.set(product.slug, categoryInfo);
+  }
+  const selectedDateKey = selectedDate ? toLocalDateKey(selectedDate) : null;
+  const filteredOrders = (data ?? []).filter((order) => {
+    if (categoryFilter !== "todas" && !categoriesForOrder(order, productCategories).includes(categoryFilter)) return false;
+    if (statusFilter !== "todos" && displayOrderStatus(order.status) !== statusFilter) return false;
+    if (selectedDateKey && order.desired_date !== selectedDateKey) return false;
+    return true;
+  });
+  const scheduledDates = [...new Set((data ?? []).flatMap((order) => order.desired_date ? [order.desired_date] : []))]
+    .map((date) => new Date(`${date}T12:00:00`));
+  const selectedDayOrders = selectedDateKey ? (data ?? []).filter((order) => order.desired_date === selectedDateKey) : [];
   const update = async (id: string, patch: Partial<Order>) => {
     const { error } = await supabase
       .from("orders")
@@ -548,12 +620,48 @@ function Orders({ userId }: { userId: string }) {
           }}
         />
       )}
+      <section className="grid gap-3 rounded-3xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2">
+        <label className="space-y-1 text-sm font-semibold">Categoria do pedido
+          <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="h-10 w-full rounded-xl border border-border bg-background px-3">
+            <option value="todas">Todas as categorias</option>
+            {CATEGORY_META.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm font-semibold">Situação
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 w-full rounded-xl border border-border bg-background px-3">
+            <option value="todos">Todos os status</option>
+            {ORDER_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+          </select>
+        </label>
+      </section>
+      {initialView === "calendar" && (
+        <section className="grid gap-4 rounded-3xl border border-border bg-card p-4 shadow-sm md:grid-cols-[minmax(280px,auto)_1fr] md:items-center">
+          <Calendar
+            mode="single"
+            selected={selectedDate}
+            onSelect={setSelectedDate}
+            modifiers={{ scheduled: scheduledDates }}
+            modifiersClassNames={{ scheduled: "bg-sky-100 font-extrabold text-sky-900" }}
+            className="mx-auto"
+          />
+          <div className="space-y-2 rounded-2xl bg-sky-50 p-4">
+            <h3 className="font-bold text-sky-950">Agenda de retiradas</h3>
+            <p className="text-sm text-sky-900/80">Os dias em azul têm pedidos agendados. Selecione uma data para ver somente os pedidos daquele dia.</p>
+            {selectedDateKey ? (
+              <p className="font-semibold text-sky-950">{new Date(`${selectedDateKey}T12:00:00`).toLocaleDateString("pt-BR")} · {selectedDayOrders.length} {selectedDayOrders.length === 1 ? "pedido" : "pedidos"}</p>
+            ) : <p className="text-sm font-semibold text-sky-950">Nenhuma data selecionada · {scheduledDates.length} dias com pedidos.</p>}
+            {selectedDate && <Button variant="outline" size="sm" onClick={() => setSelectedDate(undefined)}>Limpar data</Button>}
+          </div>
+        </section>
+      )}
+      <p className="text-xs font-semibold text-muted-foreground">{filteredOrders.length} {filteredOrders.length === 1 ? "pedido encontrado" : "pedidos encontrados"}{selectedDateKey ? ` para ${new Date(`${selectedDateKey}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}</p>
       {!data?.length && (
         <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
           Nenhum pedido recebido ainda. Os pedidos dos clientes aparecerão aqui automaticamente.
         </p>
       )}
-      {(data ?? []).map((o) => (
+      {data?.length && filteredOrders.length === 0 && <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nenhum pedido corresponde aos filtros selecionados.</p>}
+      {filteredOrders.map((o) => (
         <div
           key={o.id}
           className="space-y-3 rounded-3xl border border-border bg-card p-4 shadow-soft"
@@ -567,6 +675,8 @@ function Orders({ userId }: { userId: string }) {
               <p className="text-xs text-muted-foreground">
                 Recebido em {new Date(o.created_at).toLocaleString("pt-BR")}
               </p>
+              {o.order_origin === "manual" && <span className="mt-1 inline-flex rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-bold text-sky-900">Anotado pela equipe</span>}
+              {categoriesForOrder(o, productCategories).map((category) => <span key={category} className="ml-1 mt-1 inline-flex rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold">{CATEGORY_META.find((item) => item.id === category)?.name ?? "Outros"}</span>)}
               {o.customer_landline && (
                 <p className="text-sm text-muted-foreground">Fixo: {o.customer_landline}</p>
               )}
@@ -663,7 +773,7 @@ function Orders({ userId }: { userId: string }) {
   );
 }
 
-type ManualOrderLine = { name: string; qty: string; price: string; details: string };
+type ManualOrderLine = { name: string; category: string; qty: string; price: string; details: string };
 type ManualOrderDraft = {
   customerName: string;
   customerPhone: string;
@@ -679,7 +789,7 @@ type ManualOrderDraft = {
   lines: ManualOrderLine[];
 };
 
-const emptyManualLine = (): ManualOrderLine => ({ name: "", qty: "1", price: "", details: "" });
+const emptyManualLine = (): ManualOrderLine => ({ name: "", category: "tortas", qty: "1", price: "", details: "" });
 const emptyManualOrder = (): ManualOrderDraft => ({
   customerName: "",
   customerPhone: "",
@@ -735,6 +845,7 @@ function ManualOrderForm({
         key: crypto.randomUUID(),
         productId: "manual",
         variantId: "manual",
+        category: line.category,
         name: line.name.trim().slice(0, 160),
         qty,
         details: line.details
@@ -773,6 +884,7 @@ function ManualOrderForm({
       .from("orders")
       .insert({
         user_id: userId,
+        order_origin: "manual",
         items: items as never,
         total: Math.round(parsedTotal * 100) / 100,
         payment: draft.payment,
@@ -894,7 +1006,7 @@ function ManualOrderForm({
         {draft.lines.map((line, index) => (
           <div
             key={index}
-            className="grid gap-2 rounded-2xl border border-border bg-background p-3 sm:grid-cols-[minmax(0,2fr)_5rem_8rem_auto]"
+            className="grid gap-2 rounded-2xl border border-border bg-background p-3 sm:grid-cols-[minmax(0,2fr)_10rem_5rem_8rem_auto]"
           >
             <Input
               aria-label={`Item ${index + 1}`}
@@ -910,6 +1022,17 @@ function ManualOrderForm({
                 })
               }
             />
+            <select
+              aria-label={`Categoria do item ${index + 1}`}
+              value={line.category}
+              onChange={(event) => setDraft({
+                ...draft,
+                lines: draft.lines.map((item, i) => i === index ? { ...item, category: event.target.value } : item),
+              })}
+              className="h-10 rounded-md border border-input bg-background px-2 text-sm"
+            >
+              {CATEGORY_META.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </select>
             <Input
               aria-label={`Quantidade do item ${index + 1}`}
               type="number"
@@ -1154,7 +1277,7 @@ function Products() {
   const [editing, setEditing] = useState<Partial<DbProduct> | null>(null);
   return (
     <div className="space-y-4">
-      <Button onClick={() => setEditing({ category: "tortas", name: "", description: "", lead_days: 2, variants: [{ id: "1", label: "", cash: 0, card: null }], active: true, sort: (data?.length ?? 0) })} className="w-full rounded-2xl">
+      <Button onClick={() => setEditing({ category: "tortas", name: "", description: "", lead_days: 2, variants: [{ id: "1", label: "", cash: 0, card: null }], active: true, available_until: null, sort: (data?.length ?? 0) })} className="w-full rounded-2xl">
         <Plus className="h-4 w-4" /> Novo produto
       </Button>
       {CATEGORY_META.map((c) => {
@@ -1168,7 +1291,7 @@ function Products() {
                 <img src={p.image_url || categoryImage(p.category)} alt="" className="h-14 w-14 rounded-xl object-cover" />
                 <span className="flex-1">
                   <span className="block font-semibold">{p.name}</span>
-                  <span className="text-xs text-muted-foreground">{p.variants.length} opções {p.active ? "" : "· oculto"}</span>
+                  <span className="text-xs text-muted-foreground">{p.variants.length} opções {!p.active ? "· oculto" : p.available_until && !isProductAvailable(p) ? "· data de saída atingida" : p.available_until ? `· sai do ar em ${new Date(`${p.available_until}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}</span>
                 </span>
                 <Pencil className="mr-2 h-4 w-4 text-muted-foreground" />
               </button>
@@ -1261,7 +1384,7 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
             label: `Escolha até ${flavorMax} ${p.category === "kits" ? "recheios" : "sabores"}`,
           }
         : null,
-      items: items.length ? items : null, active: p.active ?? true, sort: p.sort ?? 0, updated_at: new Date().toISOString(),
+      items: items.length ? items : null, active: p.active ?? true, available_until: p.available_until || null, sort: p.sort ?? 0, updated_at: new Date().toISOString(),
     };
     const { error } = p.id
       ? await supabase.from("products").update(row as never).eq("id", p.id)
@@ -1311,6 +1434,15 @@ function Editor({ initial, onClose }: { initial: Partial<DbProduct>; onClose: ()
             </Field>
             <Field label="Dias de antecedência"><Input type="number" min={0} value={p.lead_days ?? 1} onChange={(e) => setP({ ...p, lead_days: Number(e.target.value) })} /></Field>
           </div>
+
+          <Field label="Tirar do ar a partir de (opcional)">
+            <Input
+              type="date"
+              value={p.available_until ?? ""}
+              onChange={(event) => setP({ ...p, available_until: event.target.value || null })}
+            />
+            <p className="text-xs text-muted-foreground">Na data escolhida, o produto some do cardápio dos clientes. O cadastro e pedidos antigos permanecem no painel.</p>
+          </Field>
 
           <Field label={p.builder ? "Tamanhos e preços (monte sua torta)" : "Opções e preços"}>
             <div className="space-y-2">

@@ -43,7 +43,9 @@ function Conta() {
     const load = async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("id, order_number, items, total, payment, status, desired_date, desired_time, pickup_location, created_at")
+        .select("id, order_number, items, total, payment, status, desired_date, desired_time, pickup_location, created_at, user_id, order_origin")
+        .eq("user_id", user.id)
+        .neq("order_origin", "manual")
         .order("created_at", { ascending: false })
         .limit(30);
       if (cancelled || error) return;

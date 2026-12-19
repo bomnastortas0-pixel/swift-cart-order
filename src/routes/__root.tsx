@@ -7,6 +7,7 @@ import {
   HeadContent,
   Scripts,
   type ErrorComponentProps,
+  useRouterState,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -113,15 +114,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isAdminPortal = useRouterState({ select: (state) => state.location.pathname === "/admin" });
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <CartProvider>
-          <AppShell>
-            <Outlet />
-          </AppShell>
-          <PwaInstallPrompt />
+          {isAdminPortal ? <Outlet /> : <AppShell><Outlet /></AppShell>}
+          {!isAdminPortal && <PwaInstallPrompt />}
           <Toaster position="top-center" />
         </CartProvider>
       </AuthProvider>

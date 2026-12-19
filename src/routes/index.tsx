@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { CATEGORIES, FLYER_PRODUCTS, brl } from "@/lib/menu";
 import { useProducts, toProduct } from "@/lib/products";
+import { isProductAvailable } from "@/lib/product-availability";
 import { contentImage, contentValue, useSiteContent } from "@/lib/site-content";
 import { useHomeItems } from "@/lib/home";
 import { LOCATIONS } from "@/lib/locations";
@@ -41,13 +42,15 @@ function Index() {
   const { data: copy } = useSiteContent();
   const { data: homeItems } = useHomeItems();
   const t = (key: string, fallback: string) => contentValue(copy, key, fallback);
-  const databaseShowcase = (products ?? [])
-    .filter((product) => product.active)
+  const allDatabaseProducts = products ?? [];
+  const knownProductIds = new Set(allDatabaseProducts.map((product) => toProduct(product).id));
+  const databaseShowcase = allDatabaseProducts
+    .filter((product) => isProductAvailable(product))
     .slice(0, 6)
     .map(toProduct);
   const showcase = databaseShowcase.length
     ? databaseShowcase
-    : FLYER_PRODUCTS.filter((product) => product.category === "kits").slice(0, 6);
+    : FLYER_PRODUCTS.filter((product) => product.category === "kits" && !knownProductIds.has(product.id)).slice(0, 6);
   const categories = CATEGORIES.map((category) => ({
     ...category,
     name: t(`category.${category.id}.name`, category.name),
