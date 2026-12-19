@@ -218,7 +218,16 @@ function Builder() {
 
       <Step n={5} title="Frase de brinde" hint="opcional">
         <Input placeholder='Ex: "Parabéns, Ana!"' maxLength={40} value={frase} onChange={(e) => setFrase(e.target.value)} />
-        <Textarea placeholder="Observações (opcional)" maxLength={300} value={obs} onChange={(e) => setObs(e.target.value)} />
+      </Step>
+
+      <Step n={6} title="Observações da torta" hint="opcional">
+        <Textarea
+          aria-label="Observações da torta"
+          placeholder="Escreva aqui algum detalhe que devemos saber sobre a sua torta…"
+          maxLength={300}
+          value={obs}
+          onChange={(e) => setObs(e.target.value)}
+        />
       </Step>
 
       <div className="fixed inset-x-4 bottom-20 z-30 mx-auto max-w-xl">

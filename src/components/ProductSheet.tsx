@@ -30,6 +30,7 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
   }, [product?.id]);
 
   if (!product) return <Sheet open={false} />;
+  const isCake = product.id.startsWith("torta-");
   const v = product.variants[variant]!;
   const beverageBottleCount = getBeverageBottleCount(product.id);
   const beverageSurcharge = getBeverageSurchargePerKit(product.id, beverageChoice);
@@ -167,12 +168,16 @@ export function ProductSheet({ product, onClose }: { product: (Product & { dbId?
             </div>
           )}
 
-          <Textarea
-            placeholder="Alguma observação? (opcional)"
-            value={notes}
-            maxLength={300}
-            onChange={(e) => setNotes(e.target.value)}
-          />
+          <label className="block space-y-1 text-sm font-semibold">
+            <span>{isCake ? "Observações da torta (opcional)" : "Observações do pedido (opcional)"}</span>
+            <Textarea
+              aria-label={isCake ? "Observações da torta" : "Observações do pedido"}
+              placeholder={isCake ? "Escreva aqui algum detalhe que devemos saber sobre a torta…" : "Alguma observação?"}
+              value={notes}
+              maxLength={300}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </label>
 
           <div className="flex items-center gap-3">
             <div className="flex items-center rounded-full border border-border">
