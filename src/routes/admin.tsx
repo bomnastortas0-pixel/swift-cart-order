@@ -67,6 +67,7 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { user, loading } = useAuth();
   const { isAdmin, loading: l2 } = useIsAdmin();
+  const previewMode = import.meta.env.DEV && !isAdmin;
   const [tab, setTab] = useState<
     | "pedidos"
     | "calendario"
@@ -79,7 +80,7 @@ function Admin() {
   >("pedidos");
 
   if (loading || l2) return <p className="p-10 text-center text-muted-foreground">Carregando…</p>;
-  if (!user || !isAdmin)
+  if ((!user || !isAdmin) && !previewMode)
     return (
       <div className="px-6 pt-16 text-center">
         <h1 className="text-2xl font-bold">Área do administrador</h1>
@@ -143,10 +144,24 @@ function Admin() {
           </nav>
         </aside>
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          {previewMode && (
+            <div
+              role="status"
+              className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+            >
+              <p className="font-bold">Prévia do Lovable · somente visualização</p>
+              <p className="mt-1">
+                Você pode navegar pelas abas, mas não pode salvar alterações sem entrar com uma
+                conta administradora. Dados protegidos podem não aparecer nesta prévia.
+              </p>
+            </div>
+          )}
           <header className="mb-6 flex flex-col justify-between gap-3 rounded-3xl border border-sky-100 bg-white/80 p-5 shadow-sm sm:flex-row sm:items-center">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
-                Área exclusiva da administração
+                {previewMode
+                  ? "Prévia do Lovable · somente leitura"
+                  : "Área exclusiva da administração"}
               </p>
               <h2 className="mt-1 font-display text-2xl font-extrabold">
                 {sections.find((section) => section.id === tab)?.label}
@@ -159,23 +174,25 @@ function Admin() {
               <ArrowLeft className="h-4 w-4" /> Voltar ao app principal
             </Link>
           </header>
-          {tab === "pedidos" ? (
-            <Orders userId={user.id} initialView="list" />
-          ) : tab === "calendario" ? (
-            <Orders userId={user.id} initialView="calendar" />
-          ) : tab === "produção" ? (
-            <Production />
-          ) : tab === "imagens" ? (
-            <SiteImages />
-          ) : tab === "produtos" ? (
-            <Products />
-          ) : tab === "horários" ? (
-            <Hours />
-          ) : tab === "equipe" ? (
-            <TeamManagement />
-          ) : (
-            <SiteContent />
-          )}
+          <div inert={previewMode} className={previewMode ? "opacity-80" : undefined}>
+            {tab === "pedidos" ? (
+              <Orders userId={user?.id ?? ""} initialView="list" />
+            ) : tab === "calendario" ? (
+              <Orders userId={user?.id ?? ""} initialView="calendar" />
+            ) : tab === "produção" ? (
+              <Production />
+            ) : tab === "imagens" ? (
+              <SiteImages />
+            ) : tab === "produtos" ? (
+              <Products />
+            ) : tab === "horários" ? (
+              <Hours />
+            ) : tab === "equipe" ? (
+              <TeamManagement />
+            ) : (
+              <SiteContent />
+            )}
+          </div>
         </main>
       </div>
     </div>
