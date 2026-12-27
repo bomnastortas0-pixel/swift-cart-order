@@ -1724,7 +1724,7 @@ function QuickOrderWorkspace({ userId, onExit }: { userId: string; onExit: () =>
           <img
             src="/logo-bom-nas-tortas.png"
             alt="Bom nas Tortas"
-            className="h-16 w-auto max-w-[190px] object-contain"
+            className="mx-auto h-16 w-auto max-w-[190px] object-contain"
           />
           <p className="rounded-full bg-primary px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.2em] text-primary-foreground">
             Código rápido

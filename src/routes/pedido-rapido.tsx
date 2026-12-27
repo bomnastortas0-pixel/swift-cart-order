@@ -288,10 +288,16 @@ function PedidoRapido() {
         </Link>
       </div>
 
-      <header className="rounded-3xl bg-hero p-5 text-primary-foreground shadow-soft sm:p-7">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-honey">Bom nas Tortas</p>
-        <h1 className="mt-1 font-display text-3xl font-extrabold sm:text-4xl">Pedido rápido</h1>
-        <p className="mt-2 max-w-2xl text-sm text-primary-foreground/85 sm:text-base">
+      <header className="rounded-3xl bg-hero p-5 text-center text-primary-foreground shadow-soft sm:p-7">
+        <img
+          src="/logo-bom-nas-tortas.png"
+          alt="Bom nas Tortas"
+          width={220}
+          height={152}
+          className="mx-auto h-24 w-auto max-w-[200px] object-contain"
+        />
+        <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Pedido rápido</h1>
+        <p className="mx-auto mt-2 max-w-2xl text-sm text-primary-foreground/85 sm:text-base">
           Escolha kits, bolos e salgados, personalize os itens e agende sua retirada.
         </p>
       </header>

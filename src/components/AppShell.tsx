@@ -55,19 +55,52 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/95 shadow-[0_4px_20px_-18px_rgba(47,32,24,0.45)] backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-5 lg:px-8">
-          <Link to="/" className="shrink-0 leading-none" aria-label="Bom nas Tortas — início">
-            <img
-              src="/logo-bom-nas-tortas.png"
-              alt="Bom nas Tortas"
-              width={160}
-              height={102}
-              className="h-14 w-auto object-contain sm:h-16"
-            />
-          </Link>
+        <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-5 lg:px-8">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <Link
+              to="/admin"
+              className="inline-flex h-10 w-fit shrink-0 items-center gap-1.5 justify-self-start rounded-full border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800 transition-colors hover:bg-sky-100"
+              aria-label={isAdmin ? "Abrir Painel do ADM" : "Abrir prévia do Painel do ADM"}
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span className="hidden sm:inline">
+                {isAdmin ? "Painel do ADM" : "Prévia do ADM"}
+              </span>
+              <span className="sm:hidden">ADM</span>
+            </Link>
+            <Link
+              to="/"
+              className="justify-self-center leading-none"
+              aria-label="Bom nas Tortas — início"
+            >
+              <img
+                src="/logo-bom-nas-tortas.png"
+                alt="Bom nas Tortas"
+                width={180}
+                height={124}
+                className="h-12 w-auto max-w-[120px] object-contain sm:h-14 sm:max-w-[150px]"
+              />
+            </Link>
+            <Link
+              to="/carrinho"
+              className="relative inline-flex h-11 w-fit shrink-0 items-center justify-self-end gap-2 rounded-full bg-primary px-3.5 text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5"
+              aria-label={`Carrinho${count > 0 ? `, ${count} itens` : ""}`}
+            >
+              <ShoppingBag className="h-5 w-5" />
+              <span className="hidden text-sm font-semibold sm:inline">Meu carrinho</span>
+              {count > 0 && (
+                <span
+                  key={bump}
+                  className="animate-pop absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-honey px-1 text-xs font-bold text-accent-foreground"
+                >
+                  {count}
+                </span>
+              )}
+            </Link>
+          </div>
           <nav
             aria-label="Navegação principal"
-            className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto md:flex lg:gap-2"
+            className="mt-2 hidden min-w-0 items-center justify-center gap-1 overflow-x-auto border-t border-border/60 pt-2 md:flex lg:gap-2"
           >
             {nav.map(({ to, label, icon: Icon }) => {
               const active = to === "/" ? path === "/" : path.startsWith(to);
@@ -82,31 +115,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
-          <Link
-            to="/admin"
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 text-xs font-bold text-sky-800 transition-colors hover:bg-sky-100"
-            aria-label={isAdmin ? "Abrir Painel do ADM" : "Abrir prévia do Painel do ADM"}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            <span className="hidden sm:inline">{isAdmin ? "Painel do ADM" : "Prévia do ADM"}</span>
-            <span className="sm:hidden">ADM</span>
-          </Link>
-          <Link
-            to="/carrinho"
-            className="relative inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-3.5 text-primary-foreground shadow-soft transition-transform hover:-translate-y-0.5"
-            aria-label={`Carrinho${count > 0 ? `, ${count} itens` : ""}`}
-          >
-            <ShoppingBag className="h-5 w-5" />
-            <span className="hidden text-sm font-semibold sm:inline">Meu carrinho</span>
-            {count > 0 && (
-              <span
-                key={bump}
-                className="animate-pop absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-honey px-1 text-xs font-bold text-accent-foreground"
-              >
-                {count}
-              </span>
-            )}
-          </Link>
         </div>
       </header>
 
@@ -155,13 +163,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <footer className="mt-12 border-t border-border bg-secondary/60">
         <div className="mx-auto grid max-w-7xl gap-8 px-5 py-9 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.3fr_0.8fr_1fr] lg:gap-12 lg:py-12">
           <div>
-            <Link to="/" className="inline-flex items-center">
+            <Link to="/" className="flex justify-center">
               <img
                 src="/logo-bom-nas-tortas.png"
                 alt="Bom nas Tortas"
                 width={140}
                 height={90}
-                className="h-14 w-auto object-contain"
+                className="h-14 w-auto max-w-[190px] object-contain"
               />
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">

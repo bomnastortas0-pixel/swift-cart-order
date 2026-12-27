@@ -110,8 +110,13 @@ function Entrar() {
   return (
     <div className="px-5 pb-10 pt-8">
       <div className="text-center">
-        <p className="font-script text-3xl text-muted-foreground">Miguel</p>
-        <h1 className="text-3xl font-extrabold text-primary">Bom nas Tortas</h1>
+        <img
+          src="/logo-bom-nas-tortas.png"
+          alt="Bom nas Tortas"
+          width={220}
+          height={152}
+          className="mx-auto h-28 w-auto max-w-[220px] object-contain"
+        />
         <p className="mt-2 text-sm text-muted-foreground">
           {mode === "up"
             ? "Crie sua conta e peça mais rápido"
