@@ -118,9 +118,9 @@ export function CakePreview3D({
     const selectedColors = colorKey ? colorKey.split("|") : [];
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(33, 1, 0.1, 100);
-    camera.position.set(2.8, 2.65, 3.6);
-    camera.lookAt(0, 0.95, 0);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(3.1, 3.05, 4.0);
+    camera.lookAt(0, 0.68, 0);
 
     const renderer = new THREE.WebGLRenderer({
       alpha: true,
@@ -135,6 +135,9 @@ export function CakePreview3D({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.setAttribute("aria-label", "Prévia 3D da torta personalizável");
     renderer.domElement.style.touchAction = "none";
+    renderer.domElement.style.display = "block";
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
     host.appendChild(renderer.domElement);
 
     scene.add(new THREE.HemisphereLight(0xfff5e8, 0x765442, 2.15));
@@ -322,7 +325,7 @@ export function CakePreview3D({
     const resize = () => {
       const width = Math.max(1, host.clientWidth);
       const heightPx = Math.max(1, host.clientHeight);
-      renderer.setSize(width, heightPx, false);
+      renderer.setSize(width, heightPx);
       camera.aspect = width / heightPx;
       camera.updateProjectionMatrix();
     };
