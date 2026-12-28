@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- The customizable cake viewer uses Three.js and the `3d-game` skill; read it before changing rendering or performance. Why: material, lighting and resource lifetime affect realism and stability.

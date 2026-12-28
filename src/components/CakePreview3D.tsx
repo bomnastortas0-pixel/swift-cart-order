@@ -1,59 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { RotateCw } from "lucide-react";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-
-let realisticCakePromise: Promise<THREE.Group> | null = null;
-
-function loadRealisticCake() {
-  if (!realisticCakePromise) {
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    realisticCakePromise = loader
-      .loadAsync("/models/torta-personalizavel-referencia.glb")
-      .then((gltf) => gltf.scene);
-  }
-  return realisticCakePromise;
-}
-
-const FILLING_COLORS: Record<string, string> = {
-  Abacaxi: "#f2ca75",
-  Ameixa: "#80516c",
-  Amendoim: "#bd8650",
-  "Beijinho de coco": "#f4e6ce",
-  Bombom: "#6b3929",
-  Brigadeiro: "#563126",
-  Chocolate: "#4b2b25",
-  "Musse de chocolate": "#754738",
-  Crocante: "#bb7d3d",
-  "Doce de leite": "#c28a50",
-  "Doce de leite com coco": "#d5a56c",
-  "Leite condensado": "#f4e8d4",
-  Limão: "#e7d878",
-  Maracujá: "#efc35b",
-  Morango: "#d86272",
-};
-
-const FINISH_COLORS: Record<string, string> = {
-  Morango: "#de7180",
-  Maracujá: "#f0cd6c",
-  Chocolate: "#694337",
-  "Toda branca": "#fff3df",
-};
-
-const PALETTE: Record<string, string> = {
-  Rosa: "#df7890",
-  Vermelho: "#c83e39",
-  Azul: "#6796d0",
-  Verde: "#72a66c",
-  Amarelo: "#f0c845",
-  Lilás: "#a88bc1",
-  Laranja: "#e28a42",
-  Preto: "#38302f",
-  Branco: "#fff5e5",
-  Chocolate: "#654034",
-};
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RotateCcw, Move, Layers, Plus, Minus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 type CakePreview3DProps = {
   sizeIndex: number;
@@ -64,504 +14,309 @@ type CakePreview3DProps = {
   colors: string[];
   phrase: string;
 };
+const FILLINGS: Record<string, string> = {
+  Abacaxi: "#efd290", Ameixa: "#713d50", Amendoim: "#bd8650",
+  "Beijinho de coco": "#f4e6ce", Bombom: "#6b3929", Brigadeiro: "#563126",
+  Chocolate: "#4b2b25", "Musse de chocolate": "#754738", Crocante: "#bb7d3d",
+  "Doce de leite": "#c28a50", "Doce de leite com coco": "#d5a56c",
+  "Leite condensado": "#f4e8d4", Limão: "#e7d878", Maracujá: "#efc35b", Morango: "#d86272",
+};
+const FINISHES: Record<string, string> = {
+  Morango: "#ed9ba7", Maracujá: "#ebc665", Chocolate: "#583228", "Toda branca": "#fff5e6",
+};
+const COLORS: Record<string, string> = {
+  Rosa: "#df7890", Vermelho: "#c83e39", Azul: "#6796d0", Verde: "#72a66c",
+  Amarelo: "#f0c845", Lilás: "#a88bc1", Laranja: "#e28a42", Preto: "#38302f",
+  Branco: "#fff5e5", Chocolate: "#654034",
+};
 
-function makeNoiseTexture(base: string, fleck: string) {
+// Deterministic micro-relief: no painted noise in the color map.
+function texture(kind: "cream" | "crumb") {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-  context.fillStyle = base;
-  context.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 900; i += 1) {
-    const size = Math.random() * 1.8 + 0.3;
-    context.globalAlpha = Math.random() * 0.18;
-    context.fillStyle = fleck;
-    context.beginPath();
-    context.ellipse(Math.random() * 256, Math.random() * 256, size, size * 0.7, 0, 0, Math.PI * 2);
-    context.fill();
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  const image = ctx.createImageData(512, 512);
+  let seed = 731;
+  for (let i = 0; i < image.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const n = seed / 4294967296;
+    const value = kind === "crumb" ? (n > 0.83 ? 45 : 160 + n * 65) : 180 + n * 38;
+    image.data[i] = image.data[i + 1] = image.data[i + 2] = value;
+    image.data[i + 3] = 255;
   }
-  context.globalAlpha = 1;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 2);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  ctx.putImageData(image, 0, 0);
+  const map = new THREE.CanvasTexture(canvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(kind === "crumb" ? 3 : 2, 2);
+  return map;
 }
 
-function makePhraseTexture(text: string) {
-  if (!text.trim()) return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = 768;
-  canvas.height = 192;
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = "#513529";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = "700 62px Georgia, serif";
-  let fontSize = 62;
-  while (context.measureText(text).width > 700 && fontSize > 24) {
-    fontSize -= 2;
-    context.font = `700 ${fontSize}px Georgia, serif`;
-  }
-  context.fillText(text, canvas.width / 2, canvas.height / 2, 700);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+function dispose(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    geometries.add(object.geometry);
+    (Array.isArray(object.material) ? object.material : [object.material]).forEach((material) => {
+      materials.add(material);
+      Object.values(material).forEach((value: unknown) => {
+        if (value instanceof THREE.Texture) textures.add(value);
+      });
+    });
+  });
+  geometries.forEach((g) => g.dispose());
+  materials.forEach((m) => m.dispose());
+  textures.forEach((t) => t.dispose());
 }
 
-export function CakePreview3D({
-  sizeIndex,
-  massa,
-  fillings,
-  finish,
-  model,
-  colors,
-  phrase,
-}: CakePreview3DProps) {
+// Star-nozzle piping follows a spiral and tapers into a real folded peak.
+function rosetteGeometry() {
+  const positions: number[] = [], indices: number[] = [];
+  const steps = 100, sides = 12;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, angle = t * Math.PI * 4.8;
+    const radius = 0.073 * (1 - t);
+    const center = new THREE.Vector3(Math.cos(angle) * radius, 0.015 + t * 0.13, Math.sin(angle) * radius);
+    const tangent = new THREE.Vector3(-Math.sin(angle), 0.45, Math.cos(angle)).normalize();
+    const u = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+    const v = new THREE.Vector3().crossVectors(tangent, u).normalize();
+    for (let j = 0; j <= sides; j++) {
+      const a = j / sides * Math.PI * 2;
+      const thickness = (0.026 * Math.pow(1 - t, 0.45) + 0.002) * (j % 2 === 0 ? 1 : 0.62);
+      const p = center.clone().addScaledVector(u, Math.cos(a) * thickness).addScaledVector(v, Math.sin(a) * thickness);
+      positions.push(p.x, p.y, p.z);
+      if (i < steps && j < sides) {
+        const k = i * (sides + 1) + j;
+        indices.push(k, k + sides + 1, k + 1, k + 1, k + sides + 1, k + sides + 2);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(indices); g.computeVertexNormals();
+  return g;
+}
+
+function rectangularCake(width: number, depth: number, height: number, cut: boolean) {
+  const x = width / 2, z = depth / 2, r = 0.055;
+  const shape = new THREE.Shape();
+  shape.moveTo(-x + r, -z);
+  shape.lineTo(x - r, -z); shape.quadraticCurveTo(x, -z, x, -z + r);
+  if (cut) {
+    shape.lineTo(x, z * 0.15); shape.lineTo(x * 0.25, z * 0.15);
+    shape.lineTo(x * 0.25, z); shape.lineTo(-x + r, z);
+  } else {
+    shape.lineTo(x, z - r); shape.quadraticCurveTo(x, z, x - r, z);
+    shape.lineTo(-x + r, z);
+  }
+  shape.quadraticCurveTo(-x, z, -x, z - r);
+  shape.lineTo(-x, -z + r); shape.quadraticCurveTo(-x, -z, -x + r, -z);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 3, steps: 1 });
+  g.rotateX(-Math.PI / 2); g.translate(0, -height / 2, 0);
+  return g;
+}
+
+function makeCake(props: CakePreview3DProps, cut: boolean) {
+  const { sizeIndex, massa, fillings, finish, model, colors, phrase } = props;
+  const root = new THREE.Group();
+  const radius = [0.87, 1, 1.13, 1.2][sizeIndex] ?? 1;
+  const height = sizeIndex === 3 ? 0.72 : 0.96;
+  const rectangular = sizeIndex === 3;
+  const base = 0.09, top = height + base;
+  const icingColor = model === "color" ? COLORS[colors[0] ?? "Branco"] ?? "#fff5e5" : FINISHES[finish] ?? "#fff5e6";
+  const accentColor = model === "color" ? COLORS[colors[1] ?? colors[0] ?? "Branco"] ?? icingColor : icingColor;
+  const bump = texture("cream"), crumb = texture("crumb");
+  const cream = new THREE.MeshPhysicalMaterial({ color: icingColor, roughness: 0.48, bumpMap: bump, bumpScale: 0.009, sheen: 0.25, sheenColor: new THREE.Color("#fff4e5"), sheenRoughness: 0.8 });
+  const accent = cream.clone(); accent.color.set(accentColor);
+  const sponge = new THREE.MeshStandardMaterial({ color: massa === "Chocolate" ? "#472219" : "#dcb578", roughness: 0.94, bumpMap: crumb, bumpScale: 0.045 });
+  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, y = 0) => {
+    const mesh = new THREE.Mesh(geometry, material); mesh.position.y = y;
+    mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh); return mesh;
+  };
+  const start = cut ? 0.68 : 0, arc = cut ? Math.PI * 2 - 1.12 : Math.PI * 2;
+  // Rounded profile with subtle horizontal spatula marks, not a hard cylinder.
+  const profile: THREE.Vector2[] = [new THREE.Vector2(0, base), new THREE.Vector2(radius - 0.02, base)];
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100;
+    const rounding = 0.032 * (Math.pow(Math.abs(t - 0.5) * 2, 12));
+    const ridges = Math.sin(t * Math.PI * 32) * 0.0012;
+    profile.push(new THREE.Vector2(radius + ridges - rounding, base + t * height));
+  }
+  profile.push(new THREE.Vector2(radius - 0.05, top + 0.018), new THREE.Vector2(0, top + 0.018));
+  if (rectangular) add(rectangularCake(1.8, 2.7, height, cut), cream, base + height / 2);
+  else add(new THREE.LatheGeometry(profile, 160, start, arc), cream);
+  if (cut) {
+    const layerHeights = [0.28, 0.10, 0.22, 0.10, 0.26].map((h) => h * height / 0.96);
+    let y = base;
+    layerHeights.forEach((h, index) => {
+      const mat = index % 2 === 0 ? sponge : new THREE.MeshStandardMaterial({ color: FILLINGS[fillings[index === 1 ? 0 : 1] ?? fillings[0] ?? ""] ?? "#ead4b2", roughness: 0.6, bumpMap: bump, bumpScale: 0.01 });
+      const geo = rectangular ? rectangularCake(1.778, 2.678, h - 0.01, true) : new THREE.CylinderGeometry(radius - 0.016, radius - 0.016, h, 128, 1, false, start, arc);
+      // Cylinder sectors are open at the radial ends: close each cut face.
+      add(geo, mat, y + h / 2);
+      for (const angle of rectangular ? [] : [start, start + arc]) {
+        const face = add(new THREE.PlaneGeometry(radius - 0.016, h), mat, y + h / 2);
+        face.position.x = Math.sin(angle) * (radius - 0.016) / 2;
+        face.position.z = Math.cos(angle) * (radius - 0.016) / 2;
+        face.rotation.y = angle + Math.PI / 2;
+        (mat as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+      }
+      y += h;
+    });
+  }
+  // Real piped border; repeated geometry is shared by all rosettes.
+  const rosette = rosetteGeometry();
+  const count = Math.round(radius * 22);
+  for (let i = 0; i < count; i++) {
+    const angle = i / count * Math.PI * 2;
+    const edge = i / count * 4;
+    const px = edge < 1 ? -0.8 + edge * 1.6 : edge < 2 ? 0.8 : edge < 3 ? 0.8 - (edge - 2) * 1.6 : -0.8;
+    const pz = edge < 1 ? -1.25 : edge < 2 ? -1.25 + (edge - 1) * 2.5 : edge < 3 ? 1.25 : 1.25 - (edge - 3) * 2.5;
+    if (cut && (rectangular ? px > 0.15 && pz < -0.1 : angle > start + arc || angle < start)) continue;
+    const mesh = add(rosette, accent, top + 0.02);
+    mesh.position.x = Math.sin(angle) * (radius - 0.115);
+    mesh.position.z = Math.cos(angle) * (radius - 0.115);
+    if (rectangular) { mesh.position.x = px; mesh.position.z = pz; }
+    mesh.rotation.y = angle;
+    const bottom = add(rosette, accent, base + 0.018);
+    bottom.position.x = Math.sin(angle) * radius;
+    bottom.position.z = Math.cos(angle) * radius;
+    if (rectangular) { bottom.position.x = px * 1.1; bottom.position.z = pz * 1.065; }
+    bottom.scale.set(0.72, 0.5, 0.72); bottom.rotation.y = angle;
+  }
+  // Chocolate ganache / fruit coulis has an uneven, naturally rounded drip edge.
+  if (!rectangular && model === "simples" && finish !== "Toda branca") {
+    const glaze = new THREE.MeshPhysicalMaterial({ color: icingColor, roughness: 0.26, clearcoat: 0.45, clearcoatRoughness: 0.25, bumpMap: bump, bumpScale: 0.003 });
+    add(new THREE.CylinderGeometry(radius - 0.05, radius - 0.05, 0.012, 128, 1, false, start, arc), glaze, top + 0.026);
+    const points: number[] = [], indexes: number[] = [];
+    for (let i = 0; i <= 160; i++) {
+      const a = start + i / 160 * arc;
+      const drip = 0.05 + 0.13 * Math.pow(Math.max(0, Math.sin(a * 13 + 0.8)), 8);
+      for (const y of [top + 0.021, top - drip]) points.push(Math.sin(a) * (radius + 0.006), y, Math.cos(a) * (radius + 0.006));
+      if (i < 160) { const k = i * 2; indexes.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(points, 3)); g.setIndex(indexes); g.computeVertexNormals(); glaze.side = THREE.DoubleSide;
+    add(g, glaze);
+  }
+  if (phrase.trim()) {
+    const canvas = document.createElement("canvas"); canvas.width = 1024; canvas.height = 512;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = finish === "Chocolate" && model === "simples" || colors[0] === "Preto" ? "#fff2dc" : "#593325";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    let font = 104; ctx.font = `italic ${font}px Georgia`;
+    while (ctx.measureText(phrase).width > 900 && font > 32) { font -= 2; ctx.font = `italic ${font}px Georgia`; }
+    ctx.shadowColor = "#b9977066"; ctx.shadowBlur = 2; ctx.shadowOffsetY = 3;
+    ctx.fillText(phrase, 512, 256);
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
+    const writing = add(new THREE.PlaneGeometry(radius * 1.35, radius * 0.675), new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -1 }), top + 0.039);
+    writing.rotation.x = -Math.PI / 2; writing.rotation.z = rectangular ? 0 : -0.5;
+    if (rectangular) writing.position.y = top + 0.016;
+  }
+  const board = new THREE.MeshPhysicalMaterial({ color: "#d0a765", metalness: 0.65, roughness: 0.32 });
+  add(rectangular ? rectangularCake(2.1, 3, 0.05, false) : new THREE.CylinderGeometry(radius + 0.18, radius + 0.18, 0.05, 128), board, 0.06);
+  // Dispose even the unused sponge texture on a fully covered cake.
+  root.userData["unused"] = cut ? [] : [sponge, crumb];
+  return root;
+}
+
+type Viewer = { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camera: THREE.PerspectiveCamera; controls: OrbitControls; draw: () => void };
+export function CakePreview3D(props: CakePreview3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const fillingKey = fillings.join("|");
-  const colorKey = colors.join("|");
+  const viewer = useRef<Viewer | null>(null);
+  const [cut, setCut] = useState(false);
+  const [error, setError] = useState(false);
+  const fillingKey = props.fillings.join("|"), colorKey = props.colors.join("|");
+  useEffect(() => {
+    const host = hostRef.current; if (!host) return;
+    let renderer: THREE.WebGLRenderer;
+    try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" }); }
+    catch { setError(true); return; }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.setAttribute("aria-label", "Prévia 3D da torta personalizável");
+    renderer.domElement.setAttribute("role", "img");
+    renderer.domElement.style.touchAction = "none";
+    host.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    const environment = pmrem.fromScene(room, 0.04);
+    scene.environment = environment.texture; scene.environmentIntensity = 0.65;
+    room.dispose(); pmrem.dispose();
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 30);
+    camera.position.set(3.1, 2.8, 4.3);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.58, 0); controls.enablePan = false;
+    controls.minDistance = 3.5; controls.maxDistance = 8;
+    controls.minPolarAngle = 0.08; controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.update();
+    const key = new THREE.DirectionalLight("#fff3df", 3);
+    key.position.set(-3, 6, 4); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024); key.shadow.normalBias = 0.018; key.shadow.bias = -0.0002;
+    key.shadow.camera.left = key.shadow.camera.bottom = -3;
+    key.shadow.camera.right = key.shadow.camera.top = 3; key.shadow.camera.far = 15;
+    scene.add(key);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: "#efe6da", roughness: 0.95 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    const draw = () => { renderer.render(scene, camera); };
+    viewer.current = { scene, renderer, camera, controls, draw };
+    controls.addEventListener("change", draw);
+    const resize = () => {
+      const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
+      renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); draw();
+    };
+    const observer = new ResizeObserver(resize); observer.observe(host); resize();
+    return () => {
+      observer.disconnect(); controls.dispose(); dispose(scene); environment.dispose(); renderer.dispose();
+      host.replaceChildren(); viewer.current = null;
+    };
+  }, []);
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    const selectedFillings = fillingKey ? fillingKey.split("|") : [];
-    const selectedColors = colorKey ? colorKey.split("|") : [];
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    camera.position.set(3.1, 3.05, 4.0);
-    camera.lookAt(0, 0.68, 0);
-
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: "low-power",
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.domElement.setAttribute("aria-label", "Prévia 3D da torta personalizável");
-    renderer.domElement.style.touchAction = "none";
-    renderer.domElement.style.display = "block";
-    renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = "100%";
-    host.appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0xfff5e8, 0x765442, 2.15));
-    const keyLight = new THREE.DirectionalLight(0xfff1da, 3.2);
-    keyLight.position.set(-3, 6, 4);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.left = -4;
-    keyLight.shadow.camera.right = 4;
-    keyLight.shadow.camera.top = 4;
-    keyLight.shadow.camera.bottom = -4;
-    scene.add(keyLight);
-    const fillLight = new THREE.PointLight(0xffd58a, 38, 12);
-    fillLight.position.set(3.5, 2.5, -2.5);
-    scene.add(fillLight);
-
-    const group = new THREE.Group();
-    scene.add(group);
-
-    const radii = [0.78, 0.94, 1.08, 0.98];
-    const heights = [0.68, 0.76, 0.86, 0.62];
-    const radius = radii[sizeIndex] ?? radii[1]!;
-    const height = heights[sizeIndex] ?? heights[1]!;
-    const cakeBase = massa === "Chocolate" ? "#70462f" : "#e8bd78";
-    const cakeFleck = massa === "Chocolate" ? "#3f251e" : "#aa7340";
-    const spongeTexture = makeNoiseTexture(cakeBase, cakeFleck);
-    const spongeMaterial = new THREE.MeshStandardMaterial({
-      color: cakeBase,
-      ...(spongeTexture ? { map: spongeTexture, bumpMap: spongeTexture } : {}),
-      roughness: 0.78,
-      bumpScale: 0.018,
-    });
-    const alternateFilling = selectedFillings[1] ?? selectedFillings[0] ?? "Doce de leite";
-    const firstFillingColor = FILLING_COLORS[selectedFillings[0] ?? ""] ?? "#dba46a";
-    const secondFillingColor = FILLING_COLORS[alternateFilling] ?? "#dba46a";
-    const icingColor =
-      model === "simples"
-        ? (FINISH_COLORS[finish] ?? "#fff3df")
-        : (PALETTE[selectedColors[0] ?? ""] ?? "#fff3df");
-    const accentColor =
-      model === "color"
-        ? (PALETTE[selectedColors[1] ?? selectedColors[0] ?? ""] ?? icingColor)
-        : icingColor;
-    const icingTexture = makeNoiseTexture(icingColor, "#ffffff");
-    const icingMaterial = new THREE.MeshStandardMaterial({
-      color: icingColor,
-      ...(icingTexture ? { map: icingTexture, bumpMap: icingTexture } : {}),
-      roughness: 0.42,
-      metalness: 0,
-      bumpScale: 0.004,
-    });
-
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius, radius, height, 96, 1),
-      spongeMaterial,
-    );
-    body.position.y = height / 2 + 0.1;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    group.add(body);
-
-    const shell = new THREE.Mesh(
-      new THREE.CylinderGeometry(
-        radius + 0.045,
-        radius + 0.045,
-        height * 0.91,
-        96,
-        1,
-        true,
-        0.7,
-        4.88,
-      ),
-      icingMaterial,
-    );
-    shell.position.y = height / 2 + 0.1;
-    shell.castShadow = true;
-    shell.receiveShadow = true;
-    group.add(shell);
-
-    const stripeHeight = Math.max(0.055, height * 0.085);
-    const bandMaterials = [firstFillingColor, secondFillingColor].map(
-      (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.48 }),
-    );
-    for (let layer = 0; layer < 2; layer += 1) {
-      const band = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius + 0.05, radius + 0.05, stripeHeight, 96),
-        bandMaterials[layer]!,
-      );
-      band.position.y = 0.1 + height * (layer === 0 ? 0.37 : 0.67);
-      band.castShadow = true;
-      band.receiveShadow = true;
-      group.add(band);
-    }
-
-    const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius + 0.06, radius + 0.06, 0.075, 96),
-      icingMaterial,
-    );
-    cap.position.y = height + 0.14;
-    cap.castShadow = true;
-    group.add(cap);
-
-    const topRing = new THREE.Mesh(
-      new THREE.TorusGeometry(radius + 0.025, 0.052, 12, 96),
-      new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.38 }),
-    );
-    topRing.rotation.x = Math.PI / 2;
-    topRing.position.y = height + 0.17;
-    topRing.castShadow = true;
-    group.add(topRing);
-
-    const pipingMaterial = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.4 });
-    const rosetteGeometry = new THREE.SphereGeometry(0.105, 20, 16);
-    for (let i = 0; i < 10; i += 1) {
-      const angle = (i / 10) * Math.PI * 2;
-      const rosette = new THREE.Mesh(rosetteGeometry, pipingMaterial);
-      rosette.position.set(
-        Math.cos(angle) * radius * 0.78,
-        height + 0.19,
-        Math.sin(angle) * radius * 0.78,
-      );
-      rosette.scale.set(1, 0.55, 1);
-      rosette.castShadow = true;
-      group.add(rosette);
-    }
-
-    const cherryMaterial = new THREE.MeshStandardMaterial({
-      color: "#bd2537",
-      roughness: 0.24,
-      metalness: 0.02,
-    });
-    const stemMaterial = new THREE.MeshStandardMaterial({ color: "#527243", roughness: 0.65 });
-    const cherryCount = sizeIndex > 1 ? 3 : 1;
-    for (let i = 0; i < cherryCount; i += 1) {
-      const angle = (i / cherryCount) * Math.PI * 2 + 0.45;
-      const cherry = new THREE.Mesh(new THREE.SphereGeometry(0.105, 24, 20), cherryMaterial);
-      cherry.position.set(
-        Math.cos(angle) * radius * 0.3,
-        height + 0.25,
-        Math.sin(angle) * radius * 0.3,
-      );
-      cherry.scale.set(1, 0.9, 1);
-      cherry.castShadow = true;
-      group.add(cherry);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.15, 8), stemMaterial);
-      stem.position.set(cherry.position.x + 0.025, height + 0.37, cherry.position.z);
-      stem.rotation.z = -0.22;
-      group.add(stem);
-    }
-
-    if (model === "color" && selectedColors.length > 1) {
-      const accentStripe = new THREE.Mesh(
-        new THREE.TorusGeometry(radius + 0.049, 0.024, 8, 96),
-        new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.45 }),
-      );
-      accentStripe.rotation.x = Math.PI / 2;
-      accentStripe.position.y = height * 0.78 + 0.1;
-      group.add(accentStripe);
-    }
-
-    const phraseTexture = makePhraseTexture(phrase);
-    if (phraseTexture) {
-      const label = new THREE.Mesh(
-        new THREE.PlaneGeometry(radius * 1.18, 0.27),
-        new THREE.MeshBasicMaterial({ map: phraseTexture, transparent: true, depthWrite: false }),
-      );
-      label.rotation.x = -Math.PI / 2;
-      label.position.set(0, height + 0.185, -radius * 0.16);
-      group.add(label);
-    }
-
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(radius * 1.38, 64),
-      new THREE.MeshBasicMaterial({
-        color: "#d8b16d",
-        transparent: true,
-        opacity: 0.16,
-        depthWrite: false,
-      }),
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = 0.025;
-    group.add(ground);
-
-    const proceduralParts = [...group.children];
-    let disposed = false;
-    let loadedCake: THREE.Group | null = null;
-
-    const fitCakeCamera = () => {
-      if (!loadedCake) return;
-      const bounds = new THREE.Box3().setFromObject(loadedCake);
-      const dimensions = bounds.getSize(new THREE.Vector3());
-      const center = bounds.getCenter(new THREE.Vector3());
-      const viewDirection = new THREE.Vector3(0.46, 0.42, 0.78).normalize();
-      const elevation = Math.asin(Math.abs(viewDirection.y));
-      const diameter = Math.max(dimensions.x, dimensions.z);
-      const projectedHeight = dimensions.y * Math.cos(elevation) + diameter * Math.sin(elevation);
-      const projectedWidth = diameter + dimensions.y * 0.2;
-      const aspect = host.clientWidth / Math.max(host.clientHeight, 1);
-      const verticalTangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-      const horizontalTangent = verticalTangent * Math.max(0.5, aspect);
-      const distance =
-        Math.max(
-          projectedHeight / (2 * verticalTangent),
-          projectedWidth / (2 * horizontalTangent),
-        ) * 1.16;
-      camera.position.copy(center).addScaledVector(viewDirection, distance);
-      camera.lookAt(center);
-    };
-
-    void loadRealisticCake()
-      .then((source) => {
-        if (disposed) return;
-        loadedCake = source.clone(true);
-        const originalBounds = new THREE.Box3().setFromObject(loadedCake);
-        const originalSize = originalBounds.getSize(new THREE.Vector3());
-        const modelScale = (radius * 2.15) / Math.max(originalSize.x, originalSize.z);
-        loadedCake.scale.setScalar(modelScale);
-        const scaledBounds = new THREE.Box3().setFromObject(loadedCake);
-        const scaledCenter = scaledBounds.getCenter(new THREE.Vector3());
-        loadedCake.position.set(-scaledCenter.x, 0.04 - scaledBounds.min.y, -scaledCenter.z);
-
-        const icingTint = new THREE.Color(
-          model === "simples"
-            ? (FINISH_COLORS[finish] ?? "#fff3df")
-            : (PALETTE[selectedColors[0] ?? ""] ?? "#fff3df"),
-        );
-        const fillingTint1 = new THREE.Color(firstFillingColor);
-        const fillingTint2 = new THREE.Color(secondFillingColor);
-        const spongeTint = new THREE.Color(massa === "Chocolate" ? "#70462f" : "#e8bd78");
-        const shaderKey = [model, finish, colorKey, fillingKey, massa].join("|");
-
-        loadedCake.traverse((object) => {
-          if (!(object instanceof THREE.Mesh)) return;
-          object.castShadow = true;
-          object.receiveShadow = true;
-          object.userData["sharedCakeGeometry"] = true;
-          const customizeMaterial = (sourceMaterial: THREE.Material) => {
-            if (!(sourceMaterial instanceof THREE.MeshStandardMaterial)) return sourceMaterial;
-            const material = sourceMaterial.clone();
-            material.onBeforeCompile = (shader) => {
-              shader.uniforms["previewIcingTint"] = { value: icingTint };
-              shader.uniforms["previewFillingTint1"] = { value: fillingTint1 };
-              shader.uniforms["previewFillingTint2"] = { value: fillingTint2 };
-              shader.uniforms["previewSpongeTint"] = { value: spongeTint };
-              shader.vertexShader = shader.vertexShader
-                .replace(
-                  "#include <common>",
-                  "#include <common>\nvarying vec3 vPreviewCakeNormal;\nvarying float vPreviewCakeY;",
-                )
-                .replace(
-                  "#include <begin_vertex>",
-                  "#include <begin_vertex>\nvPreviewCakeNormal = normal;\nvPreviewCakeY = position.y;",
-                );
-              shader.fragmentShader = shader.fragmentShader
-                .replace(
-                  "#include <common>",
-                  "#include <common>\nuniform vec3 previewIcingTint;\nuniform vec3 previewFillingTint1;\nuniform vec3 previewFillingTint2;\nuniform vec3 previewSpongeTint;\nvarying vec3 vPreviewCakeNormal;\nvarying float vPreviewCakeY;",
-                )
-                .replace(
-                  "#include <color_fragment>",
-                  `#include <color_fragment>
-                  float cakeMaximum = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
-                  float cakeMinimum = min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b);
-                  float cakeNeutral = 1.0 - smoothstep(0.10, 0.30, cakeMaximum - cakeMinimum);
-                  float cakeBright = smoothstep(0.46, 0.78, cakeMaximum);
-                  float cakeSide = 1.0 - smoothstep(0.24, 0.58, abs(vPreviewCakeNormal.y));
-                  float cakeAbovePlate = smoothstep(-0.18, -0.11, vPreviewCakeY);
-                  float icingTop = smoothstep(0.82, 0.96, vPreviewCakeNormal.y) * smoothstep(0.10, 0.18, vPreviewCakeY);
-                  float icingMask = cakeNeutral * cakeBright * cakeAbovePlate * clamp(cakeSide + icingTop, 0.0, 1.0);
-                  diffuseColor.rgb = mix(diffuseColor.rgb, previewIcingTint, icingMask * 0.62);
-                  float lowerFilling = 1.0 - smoothstep(0.018, 0.045, abs(vPreviewCakeY + 0.055));
-                  float upperFilling = 1.0 - smoothstep(0.018, 0.045, abs(vPreviewCakeY - 0.055));
-                  float fillingMask = cakeNeutral * cakeBright * cakeAbovePlate * cakeSide * max(lowerFilling, upperFilling);
-                  vec3 selectedFilling = mix(previewFillingTint1, previewFillingTint2, step(0.0, vPreviewCakeY));
-                  diffuseColor.rgb = mix(diffuseColor.rgb, selectedFilling, fillingMask * 0.72);
-                  float spongeMask = smoothstep(0.10, 0.28, diffuseColor.r - diffuseColor.b) * smoothstep(0.05, 0.25, diffuseColor.g - diffuseColor.b) * cakeAbovePlate;
-                  diffuseColor.rgb = mix(diffuseColor.rgb, previewSpongeTint, spongeMask * 0.48);`,
-                );
-            };
-            material.customProgramCacheKey = () => `cake-preview-${shaderKey}`;
-            material.userData["previewClone"] = true;
-            return material;
-          };
-          object.material = Array.isArray(object.material)
-            ? object.material.map(customizeMaterial)
-            : customizeMaterial(object.material);
-        });
-
-        group.add(loadedCake);
-        proceduralParts.forEach((part) => {
-          part.visible = false;
-        });
-        fitCakeCamera();
-      })
-      .catch((error: unknown) => {
-        console.error("Não foi possível carregar a torta 3D realista.", error);
-      });
-
-    const resize = () => {
-      const width = Math.max(1, host.clientWidth);
-      const heightPx = Math.max(1, host.clientHeight);
-      renderer.setSize(width, heightPx);
-      camera.aspect = width / heightPx;
-      camera.updateProjectionMatrix();
-      fitCakeCamera();
-    };
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(host);
-    resize();
-
-    let dragging = false;
-    let lastX = 0;
-    let lastY = 0;
-    let lastInteraction = performance.now();
-    const pointerDown = (event: PointerEvent) => {
-      dragging = true;
-      lastX = event.clientX;
-      lastY = event.clientY;
-      lastInteraction = performance.now();
-      renderer.domElement.setPointerCapture(event.pointerId);
-    };
-    const pointerMove = (event: PointerEvent) => {
-      if (!dragging) return;
-      group.rotation.y += (event.clientX - lastX) * 0.012;
-      group.rotation.x = THREE.MathUtils.clamp(
-        group.rotation.x + (event.clientY - lastY) * 0.008,
-        -0.18,
-        0.18,
-      );
-      lastX = event.clientX;
-      lastY = event.clientY;
-      lastInteraction = performance.now();
-    };
-    const pointerUp = () => {
-      dragging = false;
-    };
-    renderer.domElement.addEventListener("pointerdown", pointerDown);
-    renderer.domElement.addEventListener("pointermove", pointerMove);
-    renderer.domElement.addEventListener("pointerup", pointerUp);
-    renderer.domElement.addEventListener("pointercancel", pointerUp);
-
-    let frame = 0;
-    let previousTime = 0;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const render = (time: number) => {
-      frame = window.requestAnimationFrame(render);
-      if (previousTime) {
-        const delta = Math.min((time - previousTime) / 1000, 0.04);
-        if (!dragging && !reducedMotion && time - lastInteraction > 1800) {
-          group.rotation.y += delta * 0.16;
-        }
-      }
-      previousTime = time;
-      renderer.render(scene, camera);
-    };
-    render(0);
-
+    const v = viewer.current; const host = hostRef.current; if (!v || !host) return;
+    const cake = makeCake({ ...props, fillings: fillingKey ? fillingKey.split("|") : [], colors: colorKey ? colorKey.split("|") : [] }, cut);
+    v.scene.add(cake); v.draw();
+    host.setAttribute("data-scene-ready", "true");
+    host.setAttribute("data-cake-configuration", JSON.stringify({ size: props.sizeIndex, massa: props.massa, fillings: fillingKey, finish: props.finish, model: props.model, colors: colorKey, phrase: props.phrase, cut }));
     return () => {
-      disposed = true;
-      window.cancelAnimationFrame(frame);
-      resizeObserver.disconnect();
-      renderer.domElement.removeEventListener("pointerdown", pointerDown);
-      renderer.domElement.removeEventListener("pointermove", pointerMove);
-      renderer.domElement.removeEventListener("pointerup", pointerUp);
-      renderer.domElement.removeEventListener("pointercancel", pointerUp);
-      renderer.dispose();
-      scene.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          if (object.userData["sharedCakeGeometry"]) {
-            const materials = Array.isArray(object.material) ? object.material : [object.material];
-            materials.forEach((material) => {
-              if (material.userData["previewClone"]) material.dispose();
-            });
-            return;
-          }
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach((material) => {
-            if ("map" in material && material.map) material.map.dispose();
-            if ("bumpMap" in material && material.bumpMap) material.bumpMap.dispose();
-            material.dispose();
-          });
-        }
-      });
-      host.replaceChildren();
+      v.scene.remove(cake); dispose(cake);
+      (cake.userData["unused"] as (THREE.Material | THREE.Texture)[]).forEach((item) => item.dispose());
     };
-  }, [sizeIndex, massa, fillingKey, finish, model, colorKey, phrase]);
+  }, [props.sizeIndex, props.massa, fillingKey, props.finish, props.model, colorKey, props.phrase, cut]);
 
+  const view = (top: boolean) => {
+    const v = viewer.current; if (!v) return;
+    v.camera.position.set(top ? 0 : 3.1, top ? 5.8 : 2.8, top ? 0.01 : 4.3);
+    v.controls.target.set(0, 0.58, 0); v.controls.update(); v.draw();
+  };
+  const zoom = (factor: number) => {
+    const v = viewer.current; if (!v) return;
+    const offset = v.camera.position.clone().sub(v.controls.target);
+    offset.setLength(THREE.MathUtils.clamp(offset.length() * factor, 3.5, 8));
+    v.camera.position.copy(v.controls.target).add(offset); v.controls.update(); v.draw();
+  };
   return (
-    <div className="overflow-hidden rounded-[1.75rem] border border-amber-100 bg-[radial-gradient(ellipse_at_50%_45%,#fffdf6_0%,#fff5dc_60%,#f6e4bd_100%)] shadow-[0_16px_40px_-24px_rgba(91,54,30,0.42)]">
-      <div className="flex items-center justify-between px-4 pt-4">
-        <div>
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-800/70">
-            Sua criação
-          </p>
-          <p className="text-sm font-semibold text-amber-950">Prévia 3D ao vivo</p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-amber-950/70">
-          <RotateCw className="h-3.5 w-3.5" /> Arraste para girar
-        </span>
+    <section aria-label="Modelo 3D personalizado" className="overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Feita do seu jeito</p><p className="font-display text-lg font-semibold">Sua torta em 3D</p></div>
+        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Move className="h-3.5 w-3.5" /> Arraste para girar</span>
       </div>
-      <div
-        ref={hostRef}
-        className="h-[290px] w-full cursor-grab active:cursor-grabbing sm:h-[360px]"
-      />
-      <p className="pb-3 text-center text-[11px] text-amber-950/55">
-        A aparência é uma prévia ilustrativa da personalização.
-      </p>
-    </div>
+      <div className="relative bg-secondary">
+        <div ref={hostRef} data-testid="cake-viewer" className="h-[330px] w-full cursor-grab active:cursor-grabbing sm:h-[420px]" />
+        {error && <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center text-sm">Seu navegador não conseguiu abrir a prévia 3D. Você pode continuar personalizando a torta abaixo.</p>}
+        <div className="absolute bottom-3 right-3 flex gap-1 rounded-full border border-border bg-card/90 p-1">
+          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" aria-label="Aproximar torta" onClick={() => zoom(0.85)}><Plus className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" aria-label="Afastar torta" onClick={() => zoom(1.15)}><Minus className="h-4 w-4" /></Button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-3">
+        <Button variant="outline" size="sm" className="rounded-full text-xs" onClick={() => view(false)}><RotateCcw className="mr-1 h-3.5 w-3.5" /> Vista inicial</Button>
+        <Button variant="outline" size="sm" className="rounded-full text-xs" onClick={() => view(true)}>Ver de cima</Button>
+        <Button variant={cut ? "default" : "outline"} size="sm" className="rounded-full text-xs" aria-pressed={cut} onClick={() => setCut(!cut)}><Layers className="mr-1 h-3.5 w-3.5" />{cut ? "Fechar corte" : "Ver recheios"}</Button>
+      </div>
+      <p className="px-4 pb-4 text-center text-[11px] leading-relaxed text-muted-foreground">{cut ? "Corte ilustrativo para visualizar a massa e os recheios escolhidos." : "Escolha tamanho, cobertura, cores e frase abaixo. A prévia acompanha suas escolhas."}<br />A decoração final é artesanal e pode variar.</p>
+    </section>
   );
 }
