@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { z } from "zod";
 import { Check, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +12,10 @@ import { TORTA_SIZES, RECHEIOS, COBERTURAS_SIMPLES, CORES, brl } from "@/lib/men
 import { useCart } from "@/lib/cart";
 import { useProducts } from "@/lib/products";
 import { isProductAvailable } from "@/lib/product-availability";
+
+const CakePreview3D = lazy(() =>
+  import("@/components/CakePreview3D").then((module) => ({ default: module.CakePreview3D })),
+);
 
 export const Route = createFileRoute("/monte-sua-torta")({
   validateSearch: z.object({
@@ -155,6 +159,24 @@ function Builder() {
           </button>
         ))}
       </div>
+
+      <Suspense
+        fallback={
+          <div className="grid h-[290px] place-items-center rounded-[1.75rem] bg-honey-soft text-sm font-medium text-muted-foreground sm:h-[360px]">
+            Preparando a prévia 3D da sua torta…
+          </div>
+        }
+      >
+        <CakePreview3D
+          sizeIndex={size}
+          massa={massa}
+          fillings={recheios}
+          finish={cobertura ?? COBERTURAS_SIMPLES[0] ?? "Toda branca"}
+          model={modelo}
+          colors={cores}
+          phrase={frase}
+        />
+      </Suspense>
 
       <Step n={1} title="Tamanho">
         <div className="grid grid-cols-2 gap-2">
