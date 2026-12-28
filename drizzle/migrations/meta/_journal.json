@@ -36,6 +36,13 @@
       "when": 1797631957982,
       "tag": "0004_apply_existing_inventory_core",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798424981308,
+      "tag": "0005_restore_orders_origin_field",
+      "breakpoints": true
     }
   ]
 }

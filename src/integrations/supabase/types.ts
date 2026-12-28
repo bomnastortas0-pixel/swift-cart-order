@@ -300,6 +300,7 @@ export type Database = {
           items: NonNullable<Json>
           notes: string | null
           order_number: number
+          order_origin: string
           payment: string
           pickup_location: string | null
           status: string
@@ -318,6 +319,7 @@ export type Database = {
           items: NonNullable<Json>
           notes?: string | null
           order_number?: number
+          order_origin?: string
           payment: string
           pickup_location?: string | null
           status?: string
@@ -335,6 +337,7 @@ export type Database = {
           items?: NonNullable<Json>
           notes?: string | null
           order_number?: number
+          order_origin?: string
           payment?: string
           pickup_location?: string | null
           status?: string
