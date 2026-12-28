@@ -1,6 +1,21 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RotateCw } from "lucide-react";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+let realisticCakePromise: Promise<THREE.Group> | null = null;
+
+function loadRealisticCake() {
+  if (!realisticCakePromise) {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    realisticCakePromise = loader
+      .loadAsync("/models/torta-personalizavel-referencia.glb")
+      .then((gltf) => gltf.scene);
+  }
+  return realisticCakePromise;
+}
 
 const FILLING_COLORS: Record<string, string> = {
   Abacaxi: "#f2ca75",
@@ -322,12 +337,128 @@ export function CakePreview3D({
     ground.position.y = 0.025;
     group.add(ground);
 
+    const proceduralParts = [...group.children];
+    let disposed = false;
+    let loadedCake: THREE.Group | null = null;
+
+    const fitCakeCamera = () => {
+      if (!loadedCake) return;
+      const bounds = new THREE.Box3().setFromObject(loadedCake);
+      const dimensions = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      const viewDirection = new THREE.Vector3(0.46, 0.42, 0.78).normalize();
+      const elevation = Math.asin(Math.abs(viewDirection.y));
+      const diameter = Math.max(dimensions.x, dimensions.z);
+      const projectedHeight = dimensions.y * Math.cos(elevation) + diameter * Math.sin(elevation);
+      const projectedWidth = diameter + dimensions.y * 0.2;
+      const aspect = host.clientWidth / Math.max(host.clientHeight, 1);
+      const verticalTangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const horizontalTangent = verticalTangent * Math.max(0.5, aspect);
+      const distance =
+        Math.max(
+          projectedHeight / (2 * verticalTangent),
+          projectedWidth / (2 * horizontalTangent),
+        ) * 1.16;
+      camera.position.copy(center).addScaledVector(viewDirection, distance);
+      camera.lookAt(center);
+    };
+
+    void loadRealisticCake()
+      .then((source) => {
+        if (disposed) return;
+        loadedCake = source.clone(true);
+        const originalBounds = new THREE.Box3().setFromObject(loadedCake);
+        const originalSize = originalBounds.getSize(new THREE.Vector3());
+        const modelScale = (radius * 2.15) / Math.max(originalSize.x, originalSize.z);
+        loadedCake.scale.setScalar(modelScale);
+        const scaledBounds = new THREE.Box3().setFromObject(loadedCake);
+        const scaledCenter = scaledBounds.getCenter(new THREE.Vector3());
+        loadedCake.position.set(-scaledCenter.x, 0.04 - scaledBounds.min.y, -scaledCenter.z);
+
+        const icingTint = new THREE.Color(
+          model === "simples"
+            ? (FINISH_COLORS[finish] ?? "#fff3df")
+            : (PALETTE[selectedColors[0] ?? ""] ?? "#fff3df"),
+        );
+        const fillingTint1 = new THREE.Color(firstFillingColor);
+        const fillingTint2 = new THREE.Color(secondFillingColor);
+        const spongeTint = new THREE.Color(massa === "Chocolate" ? "#70462f" : "#e8bd78");
+        const shaderKey = [model, finish, colorKey, fillingKey, massa].join("|");
+
+        loadedCake.traverse((object) => {
+          if (!(object instanceof THREE.Mesh)) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+          object.userData["sharedCakeGeometry"] = true;
+          const customizeMaterial = (sourceMaterial: THREE.Material) => {
+            if (!(sourceMaterial instanceof THREE.MeshStandardMaterial)) return sourceMaterial;
+            const material = sourceMaterial.clone();
+            material.onBeforeCompile = (shader) => {
+              shader.uniforms["previewIcingTint"] = { value: icingTint };
+              shader.uniforms["previewFillingTint1"] = { value: fillingTint1 };
+              shader.uniforms["previewFillingTint2"] = { value: fillingTint2 };
+              shader.uniforms["previewSpongeTint"] = { value: spongeTint };
+              shader.vertexShader = shader.vertexShader
+                .replace(
+                  "#include <common>",
+                  "#include <common>\nvarying vec3 vPreviewCakeNormal;\nvarying float vPreviewCakeY;",
+                )
+                .replace(
+                  "#include <begin_vertex>",
+                  "#include <begin_vertex>\nvPreviewCakeNormal = normal;\nvPreviewCakeY = position.y;",
+                );
+              shader.fragmentShader = shader.fragmentShader
+                .replace(
+                  "#include <common>",
+                  "#include <common>\nuniform vec3 previewIcingTint;\nuniform vec3 previewFillingTint1;\nuniform vec3 previewFillingTint2;\nuniform vec3 previewSpongeTint;\nvarying vec3 vPreviewCakeNormal;\nvarying float vPreviewCakeY;",
+                )
+                .replace(
+                  "#include <color_fragment>",
+                  `#include <color_fragment>
+                  float cakeMaximum = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+                  float cakeMinimum = min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+                  float cakeNeutral = 1.0 - smoothstep(0.10, 0.30, cakeMaximum - cakeMinimum);
+                  float cakeBright = smoothstep(0.46, 0.78, cakeMaximum);
+                  float cakeSide = 1.0 - smoothstep(0.24, 0.58, abs(vPreviewCakeNormal.y));
+                  float cakeAbovePlate = smoothstep(-0.18, -0.11, vPreviewCakeY);
+                  float icingTop = smoothstep(0.82, 0.96, vPreviewCakeNormal.y) * smoothstep(0.10, 0.18, vPreviewCakeY);
+                  float icingMask = cakeNeutral * cakeBright * cakeAbovePlate * clamp(cakeSide + icingTop, 0.0, 1.0);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, previewIcingTint, icingMask * 0.62);
+                  float lowerFilling = 1.0 - smoothstep(0.018, 0.045, abs(vPreviewCakeY + 0.055));
+                  float upperFilling = 1.0 - smoothstep(0.018, 0.045, abs(vPreviewCakeY - 0.055));
+                  float fillingMask = cakeNeutral * cakeBright * cakeAbovePlate * cakeSide * max(lowerFilling, upperFilling);
+                  vec3 selectedFilling = mix(previewFillingTint1, previewFillingTint2, step(0.0, vPreviewCakeY));
+                  diffuseColor.rgb = mix(diffuseColor.rgb, selectedFilling, fillingMask * 0.72);
+                  float spongeMask = smoothstep(0.10, 0.28, diffuseColor.r - diffuseColor.b) * smoothstep(0.05, 0.25, diffuseColor.g - diffuseColor.b) * cakeAbovePlate;
+                  diffuseColor.rgb = mix(diffuseColor.rgb, previewSpongeTint, spongeMask * 0.48);`,
+                );
+            };
+            material.customProgramCacheKey = () => `cake-preview-${shaderKey}`;
+            material.userData["previewClone"] = true;
+            return material;
+          };
+          object.material = Array.isArray(object.material)
+            ? object.material.map(customizeMaterial)
+            : customizeMaterial(object.material);
+        });
+
+        group.add(loadedCake);
+        proceduralParts.forEach((part) => {
+          part.visible = false;
+        });
+        fitCakeCamera();
+      })
+      .catch((error: unknown) => {
+        console.error("Não foi possível carregar a torta 3D realista.", error);
+      });
+
     const resize = () => {
       const width = Math.max(1, host.clientWidth);
       const heightPx = Math.max(1, host.clientHeight);
       renderer.setSize(width, heightPx);
       camera.aspect = width / heightPx;
       camera.updateProjectionMatrix();
+      fitCakeCamera();
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
@@ -381,6 +512,7 @@ export function CakePreview3D({
     render(0);
 
     return () => {
+      disposed = true;
       window.cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener("pointerdown", pointerDown);
@@ -390,6 +522,13 @@ export function CakePreview3D({
       renderer.dispose();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
+          if (object.userData["sharedCakeGeometry"]) {
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            materials.forEach((material) => {
+              if (material.userData["previewClone"]) material.dispose();
+            });
+            return;
+          }
           object.geometry.dispose();
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           materials.forEach((material) => {
